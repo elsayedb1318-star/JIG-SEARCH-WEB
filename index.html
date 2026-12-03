@@ -1954,6 +1954,12 @@
     };
     menu.appendChild(mk(t('previewShareBtn'), onShare));
     menu.appendChild(mk(t('previewDownloadBtn'), () => downloadFileToDevice(f, anchorBtn)));
+    const isAr = document.documentElement.lang === 'ar';
+    const favNow = isFavorite(f.id);
+    menu.appendChild(mk(
+      favNow ? (isAr ? '⭐ إزالة من المفضلة' : '⭐ Remove from favorites') : (isAr ? '☆ إضافة للمفضلة' : '☆ Add to favorites'),
+      () => { toggleFavorite(f); if(activeHomeTab === 'favorites') renderFavoritesTab(); }
+    ));
     document.body.appendChild(menu);
     const r = anchorBtn.getBoundingClientRect();
     const mw = menu.offsetWidth, mh = menu.offsetHeight;
@@ -3217,14 +3223,15 @@
     const shareBtn = document.createElement('button');
     shareBtn.type = 'button';
     shareBtn.className = 'share-result-btn';
-    shareBtn.textContent = '📤';
-    shareBtn.setAttribute('aria-label', t('shareFileAria'));
-    shareBtn.title = t('previewShareBtn');
+    shareBtn.textContent = '⚙️';
+    const optLabel = document.documentElement.lang === 'ar' ? 'خيارات' : 'Options';
+    shareBtn.setAttribute('aria-label', optLabel);
+    shareBtn.title = optLabel;
     const doShare = async (e) => {
       if (shareBtn._preparedFile) {
         const pf = shareBtn._preparedFile;
         shareBtn._preparedFile = null;
-        shareBtn.textContent = '📤';
+        shareBtn.textContent = '⚙️';
         try { await navigator.share({ files: [pf] }); recordFileOpen(f); }
         catch (e2) {
           if (e2 && e2.name === 'AbortError') return;
@@ -3324,7 +3331,7 @@
         shareBtn.textContent = originalIcon;
       }
     };
-    // الضغط على 📤 بيفتح قايمة: مشاركة / تحميل (ولو الملف جاهز للمشاركة من لمسة سابقة بيشارك فورًا)
+    // الضغط على ⚙️ بيفتح قايمة: مشاركة / تحميل (ولو الملف جاهز للمشاركة من لمسة سابقة بيشارك فورًا)
     shareBtn.addEventListener('click', (e) => {
       e.preventDefault(); e.stopPropagation();
       if (shareBtn._preparedFile) { doShare(e); return; }
@@ -3333,8 +3340,7 @@
 
     a.appendChild(iconDiv);
     a.appendChild(nameDiv);
-    a.appendChild(starBtn);
-    a.appendChild(shareBtn);
+    a.appendChild(shareBtn); // ترس واحد: مشاركة / تحميل / مفضلة
     if(opts.onRemove){
       const removeBtn = document.createElement('button');
       removeBtn.type = 'button';
