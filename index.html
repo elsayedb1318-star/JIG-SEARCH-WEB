@@ -1348,7 +1348,7 @@
   const APP_TOKEN = "jigsearch-2f8a7c1e";
   const ROOT_FOLDER_ID = "1m0jhTeU8PtiaFu9G_mzH_NxLD-IayaR-"; // ID الفولدر الرئيسي
   const PAGE_SIZE = 30;
-  const CACHE_KEY = 'jigsearch_index_v10'; // شامل الفولدرات + أسماء الملفات + الفولدر المباشر لكل ملف (للفلترة)
+  const CACHE_KEY = 'jigsearch_index_v11'; // شامل الفولدرات + أسماء الملفات + الفولدر المباشر لكل ملف (للفلترة)
 
   const qInput = document.getElementById('q');
   const searchForm = document.getElementById('searchForm');
@@ -1823,8 +1823,9 @@
     }
   }
   function openBlob(blob, f){
+    if(f.type === 'svg' && blob.type !== 'image/svg+xml') blob = new Blob([blob], { type: 'image/svg+xml' });
     const blobUrl = URL.createObjectURL(blob);
-    if(f.type === 'pdf' || f.type === 'image'){
+    if(f.type === 'pdf' || f.type === 'image' || f.type === 'svg'){
       window.open(blobUrl, '_blank', 'noopener');
     } else {
       const a = document.createElement('a');
@@ -1868,7 +1869,7 @@
   // بيوصل، من غير ما نستنى التنزيل يخلص بالكامل زي كان قبل كده - ده اللي
   // كان بيسبب تأخير واضح خصوصًا في الملفات الكبيرة)
   function openDirect(url, f){
-    if(f.type === 'pdf' || f.type === 'image'){
+    if(f.type === 'pdf' || f.type === 'image' || f.type === 'svg'){
       window.open(url, '_blank', 'noopener');
     } else {
       const a = document.createElement('a');
@@ -2263,6 +2264,7 @@
     'image/bmp': 'image',
     'image/tiff': 'image',
     'image/heic': 'image',
+    'image/svg+xml': 'svg',
     // zip
     'application/zip': 'zip',
     'application/x-zip-compressed': 'zip',
@@ -2271,6 +2273,10 @@
   };
   // الأنواع اللي أولها g (gsheet/gdoc/gslides) دي ملفات جوجل نيتيف، مش ملف حقيقي
   // على القرص، فبتتفتح مباشرة في المتصفح بدل ما تتحمّل
+  // بيحدد نوع الملف من الـ mimeType، وSVG كمان من الامتداد لو درايف رجّعه بـ mimeType مختلف
+  function driveFileType(f){
+    return SUPPORTED_MIME_TYPES[f.mimeType] || (/\.svg$/i.test(f.name || '') ? 'svg' : null);
+  }
   function isNativeGoogleType(type){ return type === 'gsheet' || type === 'gdoc' || type === 'gslides'; }
 
   let skippedFolderCount = 0;
@@ -2289,8 +2295,8 @@
       (data.files || []).forEach(f => {
         if(f.mimeType === 'application/vnd.google-apps.folder'){
           subfolders.push({ id: f.id, name: f.name });
-        } else if(SUPPORTED_MIME_TYPES[f.mimeType]){
-          matches.push({ id: f.id, name: f.name, type: SUPPORTED_MIME_TYPES[f.mimeType], mt: f.modifiedTime || null });
+        } else if(driveFileType(f)){
+          matches.push({ id: f.id, name: f.name, type: driveFileType(f), mt: f.modifiedTime || null });
         }
       });
       pageToken = data.nextPageToken || null;
@@ -2739,6 +2745,7 @@
     if(f.type === 'word' || f.type === 'gdoc') return 'DOC';
     if(f.type === 'ppt' || f.type === 'gslides') return 'PPT';
     if(f.type === 'image') return 'IMG';
+    if(f.type === 'svg') return 'SVG';
     if(f.type === 'zip') return 'ZIP';
     return 'PDF';
   }
@@ -2752,7 +2759,7 @@
     if(f.type === 'excel' || f.type === 'gsheet') return 'xls';
     if(f.type === 'word' || f.type === 'gdoc') return 'doc';
     if(f.type === 'ppt' || f.type === 'gslides') return 'ppt';
-    if(f.type === 'image') return 'img';
+    if(f.type === 'image' || f.type === 'svg') return 'img';
     if(f.type === 'zip') return 'zip';
     return '';
   }
@@ -2789,6 +2796,7 @@
     if(f.type === 'word') return 'Word file';
     if(f.type === 'ppt') return 'PowerPoint file';
     if(f.type === 'image') return 'Image';
+    if(f.type === 'svg') return 'SVG file';
     if(f.type === 'zip') return 'ZIP file';
     return 'PDF file';
   }
@@ -3130,7 +3138,7 @@
       }
       // المتصفحات (Chrome/Brave) بتمنع مشاركة ملفات Office كملف - فبنشارك رابط الملف فورًا
       const shExt = ((f.name || '').split('.').pop() || '').toLowerCase();
-      const fileShareable = ['pdf','csv','txt','jpg','jpeg','png','webp','gif','mp3','mp4','m4a','wav','webm'];
+      const fileShareable = ['pdf','csv','txt','jpg','jpeg','png','webp','gif','svg','mp3','mp4','m4a','wav','webm'];
       if (navigator.share && !fileShareable.includes(shExt)) {
         try {
           await navigator.share({ title: f.name || 'file', text: f.name || '', url: getFileUrls(f).share });
@@ -3170,7 +3178,7 @@
           csv:'text/csv', docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
           doc:'application/msword', pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',
           ppt:'application/vnd.ms-powerpoint', zip:'application/zip', rar:'application/vnd.rar',
-          jpg:'image/jpeg', jpeg:'image/jpeg', png:'image/png', webp:'image/webp'
+          jpg:'image/jpeg', jpeg:'image/jpeg', png:'image/png', webp:'image/webp', svg:'image/svg+xml'
         };
         const mime = mimeByExt[ext] || (blob.type && blob.type !== 'application/octet-stream' ? blob.type : 'application/octet-stream');
         const file = new File([blob], f.name || 'file', { type: mime });
@@ -4115,7 +4123,7 @@
                     newFolders.push({ id: f.id, topFolderId });
                     knownFolderIds.add(f.id);
                   }
-                }else if(SUPPORTED_MIME_TYPES[f.mimeType]){
+                }else if(driveFileType(f)){
                   const existing = knownFilesById.get(f.id);
                   if(f.trashed){
                     if(existing) removedFileIds.add(f.id);
@@ -4128,7 +4136,7 @@
                     }
                   }else{
                     newFiles.push({
-                      id: f.id, name: f.name, type: SUPPORTED_MIME_TYPES[f.mimeType], mt: f.modifiedTime || null,
+                      id: f.id, name: f.name, type: driveFileType(f), mt: f.modifiedTime || null,
                       folder: folderTopMap[folderId] !== undefined ? folderTopMap[folderId] : null
                     });
                     knownFilesById.set(f.id, newFiles[newFiles.length - 1]);
