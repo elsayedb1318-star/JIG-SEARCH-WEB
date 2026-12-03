@@ -1348,7 +1348,7 @@
   const APP_TOKEN = "jigsearch-2f8a7c1e";
   const ROOT_FOLDER_ID = "1m0jhTeU8PtiaFu9G_mzH_NxLD-IayaR-"; // ID الفولدر الرئيسي
   const PAGE_SIZE = 30;
-  const CACHE_KEY = 'jigsearch_index_v11'; // شامل الفولدرات + أسماء الملفات + الفولدر المباشر لكل ملف (للفلترة)
+  const CACHE_KEY = 'jigsearch_index_v12'; // شامل الفولدرات + أسماء الملفات + الفولدر المباشر لكل ملف (للفلترة)
 
   const qInput = document.getElementById('q');
   const searchForm = document.getElementById('searchForm');
@@ -1483,8 +1483,8 @@
       unknownDate: 'Unknown',
       lastIndexUpdate: 'Last index update: {date}.',
       indexPreparing: 'Automatically preparing the index of folders and files... (this happens once and is saved)',
-      indexingProgress: 'Indexing... {folders} folders and {files} PDF/Office/image files found so far',
-      indexedDone: 'Indexed {folders} folders and {files} PDF/Office/image files{note}. Type your search term.',
+      indexingProgress: 'Indexing... {folders} folders and {files} files found so far',
+      indexedDone: 'Indexed {folders} folders and {files} files{note}. Type your search term.',
       skipNotePermission: '{n} due to permissions',
       skipNoteNetwork: '{n} due to network issues',
       skipNoteServer: '{n} due to temporary server issues',
@@ -1578,8 +1578,8 @@
       unknownDate: 'غير معروف',
       lastIndexUpdate: 'آخر تحديث للفهرس: {date}.',
       indexPreparing: 'جارِ تجهيز فهرس الفولدرات والملفات تلقائيًا... (يحدث هذا مرة واحدة ويُحفظ)',
-      indexingProgress: 'جارِ الفهرسة... {folders} فولدر و{files} ملف PDF/أوفيس/صورة حتى الآن',
-      indexedDone: 'تم فهرسة {folders} فولدر و{files} ملف PDF/أوفيس/صورة{note}. اكتب كلمة البحث.',
+      indexingProgress: 'جارِ الفهرسة... {folders} فولدر و{files} ملف حتى الآن',
+      indexedDone: 'تم فهرسة {folders} فولدر و{files} ملف{note}. اكتب كلمة البحث.',
       skipNotePermission: '{n} بسبب الصلاحيات',
       skipNoteNetwork: '{n} بسبب مشاكل الشبكة',
       skipNoteServer: '{n} بسبب مشاكل مؤقتة في السيرفر',
@@ -2275,7 +2275,13 @@
   // على القرص، فبتتفتح مباشرة في المتصفح بدل ما تتحمّل
   // بيحدد نوع الملف من الـ mimeType، وSVG كمان من الامتداد لو درايف رجّعه بـ mimeType مختلف
   function driveFileType(f){
-    return SUPPORTED_MIME_TYPES[f.mimeType] || (/\.svg$/i.test(f.name || '') ? 'svg' : null);
+    const known = SUPPORTED_MIME_TYPES[f.mimeType];
+    if(known) return known;
+    if(/\.svg$/i.test(f.name || '')) return 'svg';
+    if(!f.mimeType) return null;
+    // الفولدرات واختصارات/ملفات جوجل غير الحقيقية (shortcut, form, drawing...) مش بتتفهرس
+    if(f.mimeType.indexOf('application/vnd.google-apps.') === 0) return null;
+    return 'other'; // أي صيغة تانية (txt, dwg, mp4, csv, rar, ...)
   }
   function isNativeGoogleType(type){ return type === 'gsheet' || type === 'gdoc' || type === 'gslides'; }
 
@@ -2746,6 +2752,10 @@
     if(f.type === 'ppt' || f.type === 'gslides') return 'PPT';
     if(f.type === 'image') return 'IMG';
     if(f.type === 'svg') return 'SVG';
+    if(f.type === 'other'){
+      const m = ((f.name || '').match(/\.([A-Za-z0-9]{1,4})$/) || [])[1];
+      return m ? m.toUpperCase() : 'FILE';
+    }
     if(f.type === 'zip') return 'ZIP';
     return 'PDF';
   }
@@ -2797,6 +2807,7 @@
     if(f.type === 'ppt') return 'PowerPoint file';
     if(f.type === 'image') return 'Image';
     if(f.type === 'svg') return 'SVG file';
+    if(f.type === 'other') return 'File';
     if(f.type === 'zip') return 'ZIP file';
     return 'PDF file';
   }
