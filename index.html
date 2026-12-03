@@ -1151,6 +1151,10 @@
   }
   html.dark .header.header-rest{ border-top:0; }
   .header.sticky-top{ box-shadow:0 6px 16px rgba(15,23,42,.08); }
+
+  .share-menu{position:fixed;z-index:9999;background:var(--card);color:var(--text);border:1px solid rgba(100,116,139,.28);border-radius:12px;box-shadow:0 10px 28px rgba(15,23,42,.22);padding:4px;min-width:150px;display:flex;flex-direction:column;}
+  .share-menu-item{background:none;border:0;box-shadow:none;color:inherit;font:inherit;font-size:.95rem;text-align:start;padding:10px 12px;border-radius:9px;cursor:pointer;width:100%;}
+  .share-menu-item:active,.share-menu-item:hover{background:rgba(26,86,219,.10);}
 </style>
 </head>
 <body>
@@ -1881,6 +1885,88 @@
       a.click();
       a.remove();
     }
+  }
+
+  // ===== قايمة المشاركة: مشاركة / تحميل =====
+  let shareMenuEl = null;
+  function closeShareMenu(){
+    if(shareMenuEl){ shareMenuEl.remove(); shareMenuEl = null; }
+  }
+  async function downloadFileToDevice(f, btn){
+    if(isNativeGoogleType(f.type)){
+      window.open(getFileUrls(f).download, '_blank', 'noopener');
+      recordFileOpen(f);
+      return;
+    }
+    const original = btn ? btn.textContent : '';
+    if(btn){ btn.disabled = true; btn.textContent = '⏳'; }
+    try{
+      const contentUrl = getFileContentUrl(f.id);
+      let blob = null;
+      try{
+        if('caches' in window){
+          const cache = await caches.open(FILES_CACHE_NAME);
+          const cached = await cache.match(contentUrl);
+          if(cached) blob = await cached.blob();
+        }
+      }catch(_){}
+      if(!blob || !blob.size){
+        const response = await fetch(contentUrl, { headers: { 'X-App-Token': APP_TOKEN } });
+        if(!response.ok) throw new Error(response.status === 404 ? 'FILE_GONE' : 'DOWNLOAD_FAILED');
+        blob = await response.blob();
+      }
+      if(!blob || !blob.size) throw new Error('EMPTY_FILE');
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = objectUrl;
+      link.download = f.name || 'file';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
+      recordFileOpen(f);
+    }catch(err){
+      console.error('Download failed:', err);
+      alert(err && err.message === 'FILE_GONE'
+        ? t('fileGone')
+        : (document.documentElement.lang === 'ar'
+            ? 'تعذر تحميل الملف. تأكد من الاتصال بالإنترنت وحاول مرة أخرى.'
+            : 'Could not download the file. Check your internet connection and try again.'));
+    }finally{
+      if(btn){ btn.disabled = false; btn.textContent = original; }
+    }
+  }
+  function showShareMenu(anchorBtn, f, onShare){
+    closeShareMenu();
+    const menu = document.createElement('div');
+    menu.className = 'share-menu';
+    const mk = (label, handler) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'share-menu-item';
+      b.textContent = label;
+      b.addEventListener('click', (ev) => {
+        ev.preventDefault(); ev.stopPropagation();
+        closeShareMenu();
+        handler();
+      });
+      return b;
+    };
+    menu.appendChild(mk(t('previewShareBtn'), onShare));
+    menu.appendChild(mk(t('previewDownloadBtn'), () => downloadFileToDevice(f, anchorBtn)));
+    document.body.appendChild(menu);
+    const r = anchorBtn.getBoundingClientRect();
+    const mw = menu.offsetWidth, mh = menu.offsetHeight;
+    let left = Math.min(Math.max(8, r.right - mw), window.innerWidth - mw - 8);
+    let top = r.bottom + 6;
+    if(top + mh > window.innerHeight - 8) top = Math.max(8, r.top - mh - 6);
+    menu.style.left = left + 'px';
+    menu.style.top = top + 'px';
+    shareMenuEl = menu;
+    setTimeout(() => {
+      document.addEventListener('click', closeShareMenu, { once: true });
+      window.addEventListener('scroll', closeShareMenu, { once: true, passive: true });
+    }, 0);
   }
   // بيحاول يفتح الملف من الكاش (أوفلاين) فورًا لو موجود، ولو مش موجود
   // بيفتحه على طول من رابط الـ Worker (سريع، من غير انتظار) وفي نفس الوقت
@@ -3134,8 +3220,7 @@
     shareBtn.textContent = '📤';
     shareBtn.setAttribute('aria-label', t('shareFileAria'));
     shareBtn.title = t('previewShareBtn');
-    shareBtn.addEventListener('click', async (e) => {
-      e.preventDefault(); e.stopPropagation();
+    const doShare = async (e) => {
       if (shareBtn._preparedFile) {
         const pf = shareBtn._preparedFile;
         shareBtn._preparedFile = null;
@@ -3238,6 +3323,12 @@
         shareBtn.disabled = false;
         shareBtn.textContent = originalIcon;
       }
+    };
+    // الضغط على 📤 بيفتح قايمة: مشاركة / تحميل (ولو الملف جاهز للمشاركة من لمسة سابقة بيشارك فورًا)
+    shareBtn.addEventListener('click', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      if (shareBtn._preparedFile) { doShare(e); return; }
+      showShareMenu(shareBtn, f, () => doShare(e));
     });
 
     a.appendChild(iconDiv);
