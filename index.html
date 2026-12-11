@@ -376,6 +376,7 @@
   .instruction-notice-copy{min-width:0;flex:1;}
   .instruction-notice-label{display:block;color:var(--blue);font-size:11px;font-weight:800;margin-bottom:2px;}
   .instruction-notice-title{display:block;font-size:14px;font-weight:700;overflow-wrap:anywhere;}
+  .instruction-notice-preview{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-top:3px;font-size:13px;font-weight:500;line-height:1.45;opacity:.78;white-space:pre-line;overflow-wrap:anywhere;}
   .instruction-notice-arrow{font-size:18px;color:var(--blue);flex:0 0 auto;}
   .results{
     display:flex;
@@ -1334,7 +1335,9 @@
   // كود الموقع)، الهدف بس تصفية أي سكريبت عشوائي بيحاول يضرب endpoint
   // البحث من غير ما يفتح الموقع نفسه أصلًا
   const APP_TOKEN = "jigsearch-2f8a7c1e";
-  const ROOT_FOLDER_ID = "1m0jhTeU8PtiaFu9G_mzH_NxLD-IayaR-"; // ID الفولدر الرئيسي
+  const MAIN_ROOT_FOLDER_ID = "1m0jhTeU8PtiaFu9G_mzH_NxLD-IayaR-";  // الفولدر الرئيسي: البحث العادي بيدور فيه بس
+  const EXTRA_ROOT_FOLDER_ID = "1c2V8ijWzpsCcbXbBekkKZzTRpsi9cwR0"; // فولدر إضافي: بيتضاف للبحث لما تكتب & قبل الكلمة
+  const ROOT_FOLDER_ID = MAIN_ROOT_FOLDER_ID + ',' + EXTRA_ROOT_FOLDER_ID; // مفتاح الفهرس المخزن (الاتنين)
   const PAGE_SIZE = 10;
   const CACHE_KEY = 'jigsearch_index_v12'; // شامل الفولدرات + أسماء الملفات + الفولدر المباشر لكل ملف (للفلترة)
 
@@ -2424,7 +2427,7 @@
   // كل ملف بيتحط عليه "folder" = ID الفولدر المباشر جوه الروت اللي هو تابعله
   // (حتى لو الملف متداخل جوه فولدرات فرعية أعمق)، عشان فلترة النتائج بالفولدر.
   // ملفات الروت نفسه (مش جوه أي فولدر فرعي) بتاخد folder=null.
-  async function crawlAllFoldersAndFiles(rootId, onProgress){
+  async function crawlSingleRoot(rootId, onProgress){
     // الفولدر الرئيسي بيتقرا من غير "ابتلاع" أي خطأ - لو فشل هنا فالمشكلة
     // عامة (نت/صلاحيات/سيرفر) مش مجرد فولدر فرعي، فلازم تبان بوضوح فوق
     const rootResult = await fetchFolderChildrenRaw(rootId);
@@ -2465,6 +2468,48 @@
     }
     return { folderIds, files, topFolders, folderTopMap };
   }
+
+  // بيفهرس الفولدر الرئيسي + الفولدر الإضافي. ملفات الإضافي بتتعلم بـ folder تابع له
+  // (EXTRA_ROOT_FOLDER_ID أو فولدراته الرئيسية اللي عليها ex:true) عشان البحث العادي يستبعدها
+  async function crawlAllFoldersAndFiles(mainRootId, onProgress){
+    const main = await crawlSingleRoot(mainRootId, onProgress);
+    let extra = null;
+    try{
+      extra = await crawlSingleRoot(EXTRA_ROOT_FOLDER_ID, (fc, fl, lv) => {
+        if(onProgress) onProgress(main.folderIds.length + fc, main.files.length + fl, lv);
+      });
+    }catch(e){
+      console.warn('Extra root crawl failed:', e);
+    }
+    if(!extra) return main;
+    const extraTop = extra.topFolders.map(t => ({ ...t, ex: true }));
+    const extraFiles = extra.files.map(f => ({ ...f, folder: f.folder || EXTRA_ROOT_FOLDER_ID }));
+    const mergedMap = Object.assign({}, main.folderTopMap, extra.folderTopMap);
+    mergedMap[EXTRA_ROOT_FOLDER_ID] = EXTRA_ROOT_FOLDER_ID;
+    return {
+      folderIds: main.folderIds.concat(extra.folderIds),
+      files: main.files.concat(extraFiles),
+      topFolders: main.topFolders.concat(extraTop),
+      folderTopMap: mergedMap
+    };
+  }
+
+  // هل الملف تابع للفولدر الإضافي؟ (بيظهر بس في بحث & )
+  let _extraSetFor = null, _extraSet = null;
+  function isExtraFile(f){
+    if(_extraSetFor !== allTopFolders){
+      _extraSet = new Set([EXTRA_ROOT_FOLDER_ID, ...(allTopFolders || []).filter(t => t.ex).map(t => t.id)]);
+      _extraSetFor = allTopFolders;
+    }
+    return _extraSet.has(f.folder);
+  }
+  // & قبل الكلمة = ابحث في الفولدرين، من غير & = الفولدر الرئيسي بس
+  function parseSearchInput(raw){
+    const v = String(raw || '').trim();
+    if(v.charAt(0) === '&') return { term: v.replace(/^&\s*/, ''), all: true };
+    return { term: v, all: false };
+  }
+  let searchAllRoots = false;
 
   // ===== تخزين الفهرس: IndexedDB (سعة أكبر وأثبت من localStorage)
   // مع fallback تلقائي لـ localStorage لو IndexedDB مش متاح =====
@@ -2715,7 +2760,7 @@
     allOpt.value = '';
     allOpt.textContent = t('filterAll');
     folderFilterSelect.appendChild(allOpt);
-    allTopFolders.slice().sort((a, b) => {
+    allTopFolders.filter(tf => !tf.ex).slice().sort((a, b) => {
       const aOther = a.name.trim().toUpperCase() === 'OTHERS';
       const bOther = b.name.trim().toUpperCase() === 'OTHERS';
       if(aOther && !bOther) return 1;
@@ -2774,7 +2819,7 @@
       skippedByCategory = { permission: 0, network: 0, server: 0, unknown: 0 };
       consecutiveRateErrors = 0;
       CRAWL_CONCURRENCY = CRAWL_CONCURRENCY_DEFAULT;
-      const result = await crawlAllFoldersAndFiles(ROOT_FOLDER_ID, (folderCount, fileCount, level) => {
+      const result = await crawlAllFoldersAndFiles(MAIN_ROOT_FOLDER_ID, (folderCount, fileCount, level) => {
         setStatusKey('indexingProgress', { folders: folderCount, files: fileCount, level: level });
       });
       allFolderIds = result.folderIds;
@@ -3469,7 +3514,9 @@
     }
     if(qInput.value.trim().charAt(0) === '='){ openGoogleDriveSearch(); return; } // =كلمة → بحث داخل محتوى الملفات في Google Drive
     searchSuggestions.style.display = 'none';
-    const term = qInput.value.trim();
+    const parsedInput = parseSearchInput(qInput.value);
+    const term = parsedInput.term;
+    searchAllRoots = parsedInput.all;
     setActiveHomeTab(null);
 
     if(!term){
@@ -3502,14 +3549,14 @@
       ? indexedFiles
       : Array.from(candidateIds, id => searchFileById.get(id)).filter(Boolean);
     const matched = candidateFiles.filter(f =>
-      matchesAllWords(f, words) && (activeFolderFilter === null || f.folder === activeFolderFilter)
+      matchesAllWords(f, words) && (activeFolderFilter === null || f.folder === activeFolderFilter) && (searchAllRoots || !isExtraFile(f))
     );
     const sortedMatched = sortByRelevance(matched, term, words);
 
     showResultsPage(sortedMatched, false);
     if(matched.length) setStatusKey('foundResults', { n: matched.length });
     else setStatusKey('noResults');
-    saveRecentSearch(term);
+    saveRecentSearch(searchAllRoots ? '&' + term : term);
     // فحص صامت لأول صفحة نتايج: أي ملف في السلة بيختفي من القايمة
     verifyNotTrashed(sortedMatched.slice(0, PAGE_SIZE)).then(removed => {
       if(removed && myToken === searchToken){
@@ -4018,7 +4065,9 @@
   // اقتراحات أثناء الكتابة - مبنية على أسماء الملفات في الفهرس المحلي
   // نفسه (من غير أي طلب شبكة إضافي)
   function updateSearchSuggestions(){
-    const query = qInput.value.trim().toLowerCase();
+    const rawQuery = qInput.value.trim();
+    const suggestAll = rawQuery.charAt(0) === '&';
+    const query = (suggestAll ? rawQuery.replace(/^&\s*/, '') : rawQuery).toLowerCase();
     if(query.charAt(0) === '=' || query.length < 2 || !indexedFiles || !indexedFiles.length){
       searchSuggestions.style.display = 'none';
       searchSuggestions.innerHTML = '';
@@ -4028,6 +4077,7 @@
     let matches = [];
     for(const f of indexedFiles){
       if(activeFolderFilter !== null && f.folder !== activeFolderFilter) continue;
+      if(!suggestAll && isExtraFile(f)) continue;
       const name = f.name || '';
       if(name.toLowerCase().includes(query) && !seen.has(name)){
         seen.add(name);
@@ -4250,7 +4300,7 @@
           // بنستخدم nf.id كـ "روت" لفهرسة فرعية لشجرته هو بس، لكن كل ملف/فولدر
           // جواه لازم ينسب لنفس الفولدر الرئيسي (nf.topFolderId) اللي المستخدم
           // بيفلتر بيه في الواجهة - مش لـ nf.id نفسه
-          const sub = await crawlAllFoldersAndFiles(nf.id);
+          const sub = await crawlSingleRoot(nf.id);
           newFolderIds.push(nf.id, ...sub.folderIds.filter(id => id !== nf.id));
           folderTopMap[nf.id] = nf.topFolderId;
           sub.folderIds.filter(id => id !== nf.id).forEach(id => { folderTopMap[id] = nf.topFolderId; });
@@ -4369,7 +4419,8 @@
   // بيعيد حساب النتايج المعروضة من الفهرس المحلي من غير ما يغيّر الحالة/الـ recent searches
   function refreshShownResultsSilently(){
     try{
-      const term = qInput.value.trim();
+      const parsedInput = parseSearchInput(qInput.value);
+      const term = parsedInput.term;
       if(!term || !indexedFiles) return;
       const words = splitSearchWords(term);
       const candidateIds = getIndexedCandidates(words);
@@ -4377,7 +4428,7 @@
         ? indexedFiles
         : Array.from(candidateIds, id => searchFileById.get(id)).filter(Boolean);
       const matched = candidateFiles.filter(f =>
-        matchesAllWords(f, words) && (activeFolderFilter === null || f.folder === activeFolderFilter)
+        matchesAllWords(f, words) && (activeFolderFilter === null || f.folder === activeFolderFilter) && (parsedInput.all || !isExtraFile(f))
       );
       showResultsPage(sortByRelevance(matched, term, words), false);
     }catch(e){ /* صامت */ }
@@ -4524,6 +4575,7 @@
       visible.forEach(([key, notice]) => {
         const button = document.createElement('button');
         button.type = 'button'; button.className = 'instruction-notice';
+        button.style.alignItems = 'flex-start';
         const icon = document.createElement('span'); icon.className = 'instruction-notice-icon';
         icon.textContent = notice.action === 'edit' ? '✏️' : '📢';
         const copy = document.createElement('span'); copy.className = 'instruction-notice-copy';
@@ -4534,6 +4586,14 @@
         const title = document.createElement('span'); title.className = 'instruction-notice-title';
         title.textContent = notice.title || (isArabic() ? 'رسالة بدون عنوان' : 'Untitled message');
         copy.append(label, title);
+        // معاينة نص الرسالة (لو الإشعار فيه نص)
+        const rawPreview = notice.preview || notice.content || notice.body || notice.text || notice.message || '';
+        const previewText = String(rawPreview).replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
+        if(previewText){
+          const preview = document.createElement('span'); preview.className = 'instruction-notice-preview';
+          preview.textContent = previewText.length > 240 ? previewText.slice(0, 240) + '…' : previewText;
+          copy.append(preview);
+        }
         const arrow = document.createElement('span'); arrow.className = 'instruction-notice-arrow'; arrow.textContent = isArabic() ? '←' : '→';
         button.append(icon, copy, arrow);
         button.addEventListener('click', () => {
