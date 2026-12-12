@@ -1762,7 +1762,6 @@
   const RECENT_FILES_KEY = 'jigsearch_recent_files_v1';
   const FAV_KEY = 'jigsearch_favorites_v1';
   const RECENT_FILES_MAX = 30;
-  const RECENT_FILES_TTL_MS = 3 * 24 * 60 * 60 * 1000; // الملفات في "آخر الملفات" بتتحذف بعد 3 أيام
   const FILES_CACHE_NAME = 'jigsearch-files-v1';
 
   // بنطلب تخزين دائم عشان المتصفح ميمسحش الملفات المحفوظة تلقائيًا لو
@@ -2098,29 +2097,30 @@
   // بيتسجل كل ما المستخدم يفتح ملف في "آخر الملفات" - وبيمسح أقدم ملف
   // (وأي نسخة محفوظة منه) لو العدد عدّى الحد الأقصى
   function recordFileOpen(f){
-    let recent = loadJSON(RECENT_FILES_KEY, []).filter(x => x.id !== f.id);
+    let recent = loadJSON(RECENT_FILES_KEY, []).filter(x => x.id !== f.id && !isFavorite(x.id));
+    // الملف اللي في المفضلة مابيظهرش في آخر الملفات (بيفضل في المفضلة بس)
+    if(isFavorite(f.id)){ saveJSON(RECENT_FILES_KEY, recent); return; }
     recent.unshift({ id: f.id, name: f.name, type: f.type, openedAt: Date.now() });
-    const trimmed = recent.slice(0, RECENT_FILES_MAX);
+    // حد أقصى صارم: 30 ملف، الأقدم بيتمسح
     const evicted = recent.slice(RECENT_FILES_MAX);
-    saveJSON(RECENT_FILES_KEY, trimmed);
-    evicted.forEach(ev => { if(!isFavorite(ev.id)) deleteCachedFile(ev.id); });
+    saveJSON(RECENT_FILES_KEY, recent.slice(0, RECENT_FILES_MAX));
+    evicted.forEach(ev => deleteCachedFile(ev.id));
   }
-  // بيمسح أي ملف عدّى عليه أكتر من 3 أيام من آخر مرة اتفتح فيها (وأي نسخة محفوظة منه).
-  // الملفات القديمة اللي مالهاش تاريخ بتاخد تاريخ النهارده وتبدأ عدّاد الـ 3 أيام من دلوقتي.
+  // مفيش انتهاء بالوقت: الحد الوحيد هو 30 ملف، وملفات المفضلة بتتشال من آخر الملفات.
   function pruneExpiredRecent(){
     const list = loadJSON(RECENT_FILES_KEY, []);
     const now = Date.now();
     let changed = false;
-    const kept = [];
+    let kept = [];
     list.forEach(x => {
       if(!x.openedAt){ x.openedAt = now; changed = true; }
-      if(!isFavorite(x.id) && now - x.openedAt > RECENT_FILES_TTL_MS){
-        changed = true;
-        deleteCachedFile(x.id);
-      }else{
-        kept.push(x);
-      }
+      if(isFavorite(x.id)){ changed = true; } else kept.push(x);
     });
+    if(kept.length > RECENT_FILES_MAX){
+      kept.slice(RECENT_FILES_MAX).forEach(ev => deleteCachedFile(ev.id));
+      kept = kept.slice(0, RECENT_FILES_MAX);
+      changed = true;
+    }
     if(changed) saveJSON(RECENT_FILES_KEY, kept);
     return kept;
   }
@@ -2204,7 +2204,11 @@
   function toggleFavorite(f){
     const favs = loadJSON(FAV_KEY, {});
     if(favs[f.id]) delete favs[f.id];
-    else favs[f.id] = { id: f.id, name: f.name, type: f.type };
+    else{
+      favs[f.id] = { id: f.id, name: f.name, type: f.type };
+      // بيتشال من آخر الملفات ويفضل في المفضلة
+      saveJSON(RECENT_FILES_KEY, loadJSON(RECENT_FILES_KEY, []).filter(x => x.id !== f.id));
+    }
     saveJSON(FAV_KEY, favs);
   }
   function getFavoriteFiles(){ return Object.values(loadJSON(FAV_KEY, {})); }
