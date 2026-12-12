@@ -1167,6 +1167,23 @@
   html.dark .os-badge.busy{background:#1d3566;color:#a9c6ff;}
   html.dark .os-badge.web{background:#2b313c;color:#c3cad6;}
   .os-empty{padding:18px;text-align:center;color:var(--muted);font-size:14px;}
+
+  /* Offline Sheet PDF viewer */
+  #osViewer{position:fixed;inset:0;z-index:5000;background:#6b7280;display:none;flex-direction:column;}
+  .osv-bar{display:flex;align-items:center;gap:6px;padding:8px;background:#1e3a8a;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.3);}
+  .osv-bar button{flex:0 0 auto;min-width:38px;height:38px;border:0;border-radius:10px;background:rgba(255,255,255,.16);color:#fff;font-size:16px;font-weight:700;cursor:pointer;}
+  .osv-bar input{flex:1 1 auto;min-width:0;height:38px;border:0;border-radius:10px;padding:0 12px;font-size:15px;font-family:inherit;background:#fff;color:#111;}
+  .osv-count{flex:0 0 auto;min-width:48px;text-align:center;font-size:12.5px;font-weight:700;}
+  .osv-title{padding:4px 12px;background:#172554;color:#cbd5e1;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #osvScroll{flex:1 1 auto;overflow:auto;-webkit-overflow-scrolling:touch;padding:8px 0;}
+  #osvPages{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:100%;width:max-content;}
+  .osv-page{position:relative;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.35);flex:0 0 auto;}
+  .osv-page canvas{display:block;}
+  .osv-tl{position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;line-height:1;}
+  .osv-tl span{position:absolute;white-space:pre;color:transparent;transform-origin:0 0;}
+  .osv-tl mark.osv-hit{background:rgba(255,213,0,.5);color:transparent;border-radius:2px;}
+  .osv-tl mark.osv-hit.active{background:rgba(255,90,0,.6);}
+  .osv-msg{position:absolute;left:0;right:0;top:50%;text-align:center;color:#fff;font-size:15px;pointer-events:none;}
 </style>
 </head>
 <body>
@@ -1322,6 +1339,21 @@
         <a href="http://202.15.143.7/jigsearchE/index.htm" target="_blank" rel="noopener" class="modal-link-btn">SDE - Jig Search</a>
       </div>
     </div>
+  </div>
+
+  <div id="osViewer">
+    <div class="osv-bar">
+      <button id="osvClose" aria-label="Close">✕</button>
+      <input id="osvQ" type="search" placeholder="Search in file…" autocomplete="off" enterkeyhint="search">
+      <span id="osvCount" class="osv-count"></span>
+      <button id="osvPrev" aria-label="Previous">▲</button>
+      <button id="osvNext" aria-label="Next">▼</button>
+      <button id="osvZoomOut" aria-label="Zoom out">−</button>
+      <button id="osvZoomIn" aria-label="Zoom in">+</button>
+    </div>
+    <div id="osvTitle" class="osv-title"></div>
+    <div id="osvScroll"><div id="osvPages"></div></div>
+    <div id="osvMsg" class="osv-msg"></div>
   </div>
 
   <div id="offlineSheetOverlay" class="camera-modal-overlay" style="display:none;">
@@ -1501,6 +1533,9 @@
       osNotSavedOffline: 'This file is not saved yet. Connect to the internet and open it once.',
       osDownloadFailed: 'Could not load the file. Check your connection and try again.',
       osTapAgain: 'File saved. Tap it again to choose the app.',
+      osvSearchPh: 'Search in file…',
+      osvLoading: 'Loading file…',
+      osvNoMatch: '0',
       selectionSearchGo: '🔍 Search',
       saveToFavoritesAria: 'Save to favorites',
       shareFileAria: 'Share file',
@@ -1609,6 +1644,9 @@
       osNotSavedOffline: 'الملف غير محفوظ بعد. اتصل بالإنترنت وافتحه مرة واحدة.',
       osDownloadFailed: 'تعذر تحميل الملف. تأكد من الاتصال وحاول مرة أخرى.',
       osTapAgain: 'تم حفظ الملف. اضغط عليه مرة تانية لاختيار التطبيق.',
+      osvSearchPh: 'ابحث داخل الملف…',
+      osvLoading: 'جاري تحميل الملف…',
+      osvNoMatch: '0',
       selectionSearchGo: '🔍 بحث',
       saveToFavoritesAria: 'إضافة للمفضلة',
       shareFileAria: 'مشاركة الملف',
@@ -3684,6 +3722,7 @@
     if(previewModalOverlay.style.display !== 'none') closePreviewModal();
     if(cameraModalOverlay.style.display !== 'none') closeCamera();
     if(linksModalOverlay.style.display !== 'none') closeLinksModal();
+    if(typeof osvClose === 'function' && osv.open){ osvClose(false); return; }
     if(typeof osCloseModal === 'function') osCloseModal();
     if(selectionSearchBar.style.display !== 'none'){
       selectionSearchBar.style.display = 'none';
@@ -4116,8 +4155,324 @@
     }
   }
 
+  // ===== Offline Sheet: عارض PDF داخل التطبيق (pdf.js) مع بحث داخل الملف =====
+  var PDFJS_URL = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js';
+  var PDFJS_WORKER_URL = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+  var osv = { open: false, doc: null, token: 0, zoom: 1, q: '', hits: [], cur: -1, pages: [], divs: [], texts: [], textsDone: false, rendering: {}, io: null, lib: null };
+
+  async function osFetchLib(url){
+    const cache = await caches.open(OS_CACHE_NAME);
+    let res = await cache.match(url);
+    if(!res){
+      res = await fetch(url);
+      if(!res.ok) throw new Error('HTTP ' + res.status);
+      await cache.put(url, res.clone());
+    }
+    return res.text();
+  }
+  async function osLoadPdfJs(){
+    if(osv.lib) return osv.lib;
+    osv.lib = (async () => {
+      const [lib, worker] = await Promise.all([osFetchLib(PDFJS_URL), osFetchLib(PDFJS_WORKER_URL)]);
+      if(!window.pdfjsLib){
+        await new Promise((ok, bad) => {
+          const sc = document.createElement('script');
+          sc.src = URL.createObjectURL(new Blob([lib], { type: 'text/javascript' }));
+          sc.onload = ok; sc.onerror = () => bad(new Error('pdfjs load'));
+          document.head.appendChild(sc);
+        });
+      }
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([worker], { type: 'text/javascript' }));
+      return window.pdfjsLib;
+    })().catch(e => { osv.lib = null; throw e; });
+    return osv.lib;
+  }
+
+  // بيجيب الملف من التخزين، ولو مش موجود بينزله مرة واحدة ويخزنه
+  async function osGetBlob(f){
+    const url = osUrl(f.id);
+    const cache = await caches.open(OS_CACHE_NAME);
+    const meta = loadJSON(OS_META_KEY, {});
+    if(meta[f.id]){
+      const res = await cache.match(url);
+      if(res){ const blob = await res.blob(); if(blob && blob.size) return blob; }
+      delete meta[f.id]; saveJSON(OS_META_KEY, meta);
+    }
+    if(navigator.onLine === false) throw new Error('OFFLINE');
+    const res = await fetch(url);
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    await cache.put(url, res.clone());
+    const blob = await res.blob();
+    if(!blob || !blob.size) throw new Error('EMPTY');
+    const m2 = loadJSON(OS_META_KEY, {});
+    m2[f.id] = { modifiedTime: f.modifiedTime, name: f.name };
+    saveJSON(OS_META_KEY, m2);
+    return blob;
+  }
+
+  function osvEl(id){ return document.getElementById(id); }
+
+  function osvCountText(){
+    const c = osvEl('osvCount');
+    if(!osv.q){ c.textContent = ''; return; }
+    if(!osv.textsDone && !osv.hits.length){ c.textContent = '…'; return; }
+    c.textContent = osv.hits.length ? ((osv.cur + 1) + '/' + osv.hits.length + (osv.textsDone ? '' : '+')) : '0';
+  }
+
+  function osvHighlight(i){
+    const d = osv.divs[i];
+    if(!d || !d.__tl) return;
+    const divs = d.__tl.divs, strs = d.__tl.strs;
+    divs.forEach((el, j) => { if(el.__marked){ el.textContent = strs[j]; el.__marked = false; } });
+    if(!osv.q) return;
+    const q = osv.q;
+    let k = 0;
+    divs.forEach((el, j) => {
+      const str = strs[j];
+      if(!str) return;
+      const low = str.toLowerCase();
+      let pos = low.indexOf(q);
+      if(pos < 0) return;
+      const frag = document.createDocumentFragment();
+      let last = 0;
+      while(pos >= 0){
+        frag.appendChild(document.createTextNode(str.slice(last, pos)));
+        const m = document.createElement('mark');
+        m.className = 'osv-hit';
+        m.setAttribute('data-k', String(k++));
+        m.textContent = str.slice(pos, pos + q.length);
+        frag.appendChild(m);
+        last = pos + q.length;
+        pos = low.indexOf(q, last);
+      }
+      frag.appendChild(document.createTextNode(str.slice(last)));
+      el.textContent = '';
+      el.appendChild(frag);
+      el.__marked = true;
+    });
+    const h = osv.hits[osv.cur];
+    if(h && h.page === i){
+      const m = d.querySelector('mark[data-k="' + h.k + '"]');
+      if(m) m.classList.add('active');
+    }
+  }
+
+  function osvRenderPage(i){
+    if(osv.rendering[i]) return osv.rendering[i];
+    const token = osv.token;
+    const wrap = osv.divs[i];
+    const page = osv.pages[i];
+    if(!wrap || !page) return Promise.resolve();
+    osv.rendering[i] = (async () => {
+      try{
+        const vp = page.getViewport({ scale: wrap.__scale });
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.floor(vp.width * dpr);
+        canvas.height = Math.floor(vp.height * dpr);
+        canvas.style.width = vp.width + 'px';
+        canvas.style.height = vp.height + 'px';
+        await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null }).promise;
+        if(token !== osv.token || !osv.rendering[i]) return;
+        const tl = document.createElement('div');
+        tl.className = 'osv-tl';
+        const tc = osv.texts[i] || await page.getTextContent();
+        const divs = [], strs = [];
+        await window.pdfjsLib.renderTextLayer({ textContentSource: tc, container: tl, viewport: vp, textDivs: divs, textContentItemsStr: strs }).promise;
+        if(token !== osv.token || !osv.rendering[i]) return;
+        wrap.innerHTML = '';
+        wrap.appendChild(canvas);
+        wrap.appendChild(tl);
+        wrap.__tl = { divs, strs };
+        osvHighlight(i);
+      }catch(e){ delete osv.rendering[i]; }
+    })();
+    return osv.rendering[i];
+  }
+  function osvReleasePage(i){
+    const wrap = osv.divs[i];
+    if(!wrap || !osv.rendering[i]) return;
+    delete osv.rendering[i];
+    wrap.innerHTML = '';
+    wrap.__tl = null;
+  }
+
+  function osvCountOccurrences(tc, q){
+    let n = 0;
+    (tc.items || []).forEach(it => {
+      if(typeof it.str !== 'string' || !it.str) return;
+      const low = it.str.toLowerCase();
+      let pos = low.indexOf(q);
+      while(pos >= 0){ n++; pos = low.indexOf(q, pos + q.length); }
+    });
+    return n;
+  }
+  function osvComputeHits(){
+    osv.hits = [];
+    if(!osv.q) return;
+    for(let i = 1; i < osv.texts.length; i++){
+      if(!osv.texts[i]) continue;
+      const n = osvCountOccurrences(osv.texts[i], osv.q);
+      for(let k = 0; k < n; k++) osv.hits.push({ page: i, k });
+    }
+  }
+  async function osvGo(idx){
+    if(!osv.hits.length) return;
+    osv.cur = (idx + osv.hits.length) % osv.hits.length;
+    osvCountText();
+    const h = osv.hits[osv.cur];
+    const wrap = osv.divs[h.page];
+    if(!wrap) return;
+    wrap.scrollIntoView({ block: 'start' });
+    await osvRenderPage(h.page);
+    if(!osv.open) return;
+    osvHighlight(h.page);
+    const m = wrap.querySelector('mark.active');
+    if(m) m.scrollIntoView({ block: 'center', inline: 'center' });
+  }
+  function osvSearch(){
+    osv.q = osvEl('osvQ').value.trim().toLowerCase();
+    osv.cur = -1;
+    osvComputeHits();
+    osv.divs.forEach((d, i) => { if(d) osvHighlight(i); });
+    osvCountText();
+    if(osv.hits.length) osvGo(0);
+  }
+
+  async function osvBuild(){
+    const token = osv.token;
+    const pagesEl = osvEl('osvPages');
+    const scroll = osvEl('osvScroll');
+    pagesEl.innerHTML = '';
+    osv.divs = []; osv.pages = []; osv.rendering = {};
+    if(osv.io) osv.io.disconnect();
+    osv.io = new IntersectionObserver(entries => {
+      entries.forEach(en => {
+        const i = Number(en.target.getAttribute('data-i'));
+        if(en.isIntersecting) osvRenderPage(i); else osvReleasePage(i);
+      });
+    }, { root: scroll, rootMargin: '120% 0px' });
+    const avail = Math.max(200, scroll.clientWidth - 16);
+    for(let i = 1; i <= osv.doc.numPages; i++){
+      const page = await osv.doc.getPage(i);
+      if(token !== osv.token) return;
+      const base = page.getViewport({ scale: 1 });
+      const scale = (avail / base.width) * osv.zoom;
+      const vp = page.getViewport({ scale });
+      const wrap = document.createElement('div');
+      wrap.className = 'osv-page';
+      wrap.setAttribute('data-i', String(i));
+      wrap.style.width = vp.width + 'px';
+      wrap.style.height = vp.height + 'px';
+      wrap.__scale = scale;
+      osv.pages[i] = page; osv.divs[i] = wrap;
+      pagesEl.appendChild(wrap);
+      osv.io.observe(wrap);
+      if(i === 1) osvEl('osvMsg').textContent = '';
+    }
+  }
+  async function osvExtractText(){
+    const token = osv.token;
+    osv.textsDone = false;
+    for(let i = 1; i <= osv.doc.numPages; i++){
+      while(!osv.pages[i]){ await new Promise(r => setTimeout(r, 50)); if(token !== osv.token) return; }
+      try{ osv.texts[i] = await osv.pages[i].getTextContent(); }catch(e){ osv.texts[i] = { items: [] }; }
+      if(token !== osv.token) return;
+      if(osv.q && i % 10 === 0){ osvComputeHits(); osvCountText(); }
+    }
+    osv.textsDone = true;
+    if(osv.q){ const had = osv.cur; osvComputeHits(); osv.divs.forEach((d, i) => { if(d) osvHighlight(i); }); osvCountText(); if(had < 0 && osv.hits.length) osvGo(0); }
+  }
+
+  async function osvOpen(f, blob){
+    const lib = await osLoadPdfJs();
+    const token = ++osv.token;
+    osv.open = true; osv.q = ''; osv.hits = []; osv.cur = -1; osv.texts = []; osv.zoom = 1;
+    osvEl('osvQ').value = '';
+    osvEl('osvCount').textContent = '';
+    osvEl('osvTitle').textContent = f.name || '';
+    osvEl('osvMsg').textContent = t('osvLoading');
+    osvEl('osvQ').setAttribute('placeholder', t('osvSearchPh'));
+    osvEl('osvPages').innerHTML = '';
+    osvEl('osViewer').style.display = 'flex';
+    try{ history.pushState({ osv: 1 }, ''); }catch(e){}
+    try{
+      const buf = new Uint8Array(await blob.arrayBuffer());
+      const doc = await lib.getDocument({ data: buf }).promise;
+      if(token !== osv.token) return;
+      osv.doc = doc;
+      osvBuild();
+      osvExtractText();
+    }catch(e){
+      osvClose(false);
+      throw e;
+    }
+  }
+  function osvClose(fromPop){
+    if(!osv.open) return;
+    osv.open = false; osv.token++;
+    if(osv.io){ osv.io.disconnect(); osv.io = null; }
+    if(osv.doc){ try{ osv.doc.destroy(); }catch(e){} osv.doc = null; }
+    osv.pages = []; osv.divs = []; osv.texts = []; osv.rendering = {};
+    osvEl('osvPages').innerHTML = '';
+    osvEl('osViewer').style.display = 'none';
+    if(!fromPop && history.state && history.state.osv){ try{ history.back(); }catch(e){} }
+  }
+  function osvZoom(delta){
+    if(!osv.doc) return;
+    const nz = Math.max(0.5, Math.min(4, osv.zoom + delta));
+    if(nz === osv.zoom) return;
+    osv.zoom = nz;
+    osv.token++;
+    osv.rendering = {};
+    osvBuild();
+    osvExtractText();
+  }
+  (function osvInit(){
+    osvEl('osvClose').addEventListener('click', () => osvClose(false));
+    osvEl('osvNext').addEventListener('click', () => osvGo(osv.cur + 1));
+    osvEl('osvPrev').addEventListener('click', () => osvGo(osv.cur - 1));
+    osvEl('osvZoomIn').addEventListener('click', () => osvZoom(0.25));
+    osvEl('osvZoomOut').addEventListener('click', () => osvZoom(-0.25));
+    let tm = null;
+    osvEl('osvQ').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(osvSearch, 350); });
+    osvEl('osvQ').addEventListener('keydown', (e) => {
+      if(e.key === 'Enter'){
+        e.preventDefault();
+        clearTimeout(tm);
+        const v = osvEl('osvQ').value.trim().toLowerCase();
+        if(v !== osv.q) osvSearch(); else osvGo(osv.cur + 1);
+        osvEl('osvQ').blur();
+      }
+    });
+    window.addEventListener('popstate', () => { if(osv.open) osvClose(true); });
+  })();
+
   async function osOpenFile(f){
-    if(isNativeGoogleType(f.type)){ window.open(getFileUrls(f).view, '_blank', 'noopener'); return; }
+    // PDF: عارض داخل التطبيق مع بحث (من التخزين، أو بينزل مرة واحدة ويتخزن)
+    if(f.type === 'pdf' && 'caches' in window){
+      if(osState.busy[f.id]) return;
+      osState.busy[f.id] = true; osRender();
+      let blob = null;
+      try{ blob = await osGetBlob(f); }
+      catch(e){
+        delete osState.busy[f.id]; osRender();
+        if(e && e.message === 'OFFLINE'){ alert(t('osNotSavedOffline')); return; }
+        blob = null;
+      }
+      delete osState.busy[f.id]; osRender();
+      if(blob){
+        try{ await osvOpen(f, blob); return; }catch(e){ /* نكمل للفتح العادي */ }
+      }
+    }
+    // أونلاين: بيتفتح في المتصفح (معاينة Google Drive) + تخزين في الخلفية للأوفلاين
+    if(navigator.onLine !== false){
+      window.open(getFileUrls(f).view, '_blank', 'noopener');
+      osCacheFile(f);
+      return;
+    }
+    // أوفلاين: من النسخة المخزنة على الجهاز
+    if(isNativeGoogleType(f.type)){ alert(t('osNotSavedOffline')); return; }
     const url = osUrl(f.id);
     const meta = loadJSON(OS_META_KEY, {});
     if(meta[f.id]){
@@ -4128,12 +4483,10 @@
           const blob = await res.blob();
           if(blob && blob.size){ openBlob(blob, f); return; }
         }
-      }catch(e){ /* هنكمل أونلاين */ }
+      }catch(e){ /* تجاهل */ }
       delete meta[f.id]; saveJSON(OS_META_KEY, meta); osRender();
     }
-    if(navigator.onLine === false){ alert(t('osNotSavedOffline')); return; }
-    openDirect(url, f);
-    osCacheFile(f);
+    alert(t('osNotSavedOffline'));
   }
 
   function osRender(){
@@ -4193,6 +4546,7 @@
     ov.style.display = 'flex';
     osApplyLang();
     osSync();
+    if(navigator.onLine !== false && 'caches' in window) osLoadPdfJs().catch(() => {});
   }
   function osCloseModal(){
     const ov = document.getElementById('offlineSheetOverlay');
