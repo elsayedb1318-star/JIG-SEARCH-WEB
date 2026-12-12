@@ -4147,6 +4147,15 @@
   }
   async function osOpenFile(f){
     if(isNativeGoogleType(f.type)){ window.open(getFileUrls(f).view, '_blank', 'noopener'); return; }
+    // أندرويد + نت: قايمة "فتح باستخدام" (Intent VIEW) - لازم تتنفذ فورًا مع اللمسة
+    if(/Android/i.test(navigator.userAgent) && navigator.onLine !== false){
+      const u = new URL(osUrl(f.id));
+      u.searchParams.set('name', f.name || 'file');
+      const intentUrl = 'intent://' + u.host + u.pathname + u.search + '#Intent;scheme=https;action=android.intent.action.VIEW;type=' + osMime(f, null) + ';end';
+      osCacheFile(f); // تخزين في الخلفية للأوفلاين
+      window.location.href = intentUrl;
+      return;
+    }
     if(osState.busy[f.id]) return;
     osState.busy[f.id] = true; osRender();
     let blob = null;
