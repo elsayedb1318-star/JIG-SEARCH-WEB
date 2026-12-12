@@ -2013,6 +2013,10 @@
       if(btn){ btn.disabled = false; btn.textContent = original; }
     }
   }
+  function isOfficeFile(f){
+    const ext = ((f && f.name || '').split('.').pop() || '').toLowerCase();
+    return ['xlsx','xls','xlsm','xlsb','docx','doc','docm','pptx','ppt','pptm'].includes(ext);
+  }
   function showShareMenu(anchorBtn, f, onShare){
     closeShareMenu();
     const menu = document.createElement('div');
@@ -2029,7 +2033,7 @@
       });
       return b;
     };
-    menu.appendChild(mk(t('previewShareBtn'), onShare));
+    if(!isOfficeFile(f)) menu.appendChild(mk(t('previewShareBtn'), onShare));
     menu.appendChild(mk(t('previewDownloadBtn'), () => downloadFileToDevice(f, anchorBtn)));
     const isAr = document.documentElement.lang === 'ar';
     const favNow = isFavorite(f.id);
@@ -3099,6 +3103,7 @@
       }
       closePreviewModal();
     };
+    previewShareBtn.style.display = isOfficeFile(f) ? 'none' : '';
     previewShareBtn.onclick = async () => {
       recordFileOpen(f);
       if(navigator.share){
@@ -3306,25 +3311,6 @@
     }
   }
 
-  // أنواع MIME بنجربها بالترتيب عند مشاركة الملف نفسه (بعض المتصفحات بتمنع أنواع Office)
-  function shareMimeCandidates(name, blobType){
-    const ext = ((name || '').split('.').pop() || '').toLowerCase();
-    const mimeByExt = {
-      pdf:'application/pdf', xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      xls:'application/vnd.ms-excel', xlsm:'application/vnd.ms-excel.sheet.macroEnabled.12',
-      csv:'text/csv', docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      doc:'application/msword', pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-      ppt:'application/vnd.ms-powerpoint', zip:'application/zip', rar:'application/vnd.rar',
-      jpg:'image/jpeg', jpeg:'image/jpeg', png:'image/png', webp:'image/webp', svg:'image/svg+xml'
-    };
-    const list = [];
-    list.push(mimeByExt[ext] || (blobType && blobType !== 'application/octet-stream' ? blobType : 'application/octet-stream'));
-    list.push('application/octet-stream');
-    if(['xlsx','xlsm','docx','pptx'].includes(ext)) list.push('application/zip');
-    if(['xlsx','xlsm','xls','docx','doc','pptx','ppt'].includes(ext)) list.push('text/plain');
-    return list.filter((v, i) => list.indexOf(v) === i);
-  }
-
   function buildResultItem(f, opts){
     opts = opts || {};
     const a = document.createElement('a');
@@ -3382,15 +3368,10 @@
         }
         return;
       }
-      // لو المتصفح بيمنع مشاركة نوع الملف ده كملف (canShare=false) - بنشارك رابط الملف فورًا، غير كده بنشارك الملف نفسه
+      // المتصفحات (Chrome/Brave) بتمنع مشاركة ملفات Office كملف - فبنشارك رابط الملف فورًا
       const shExt = ((f.name || '').split('.').pop() || '').toLowerCase();
       const fileShareable = ['pdf','csv','txt','jpg','jpeg','png','webp','gif','svg','mp3','mp4','m4a','wav','webm'];
-      const _cands = shareMimeCandidates(f.name, '');
-      const canFileShare = !!(navigator.canShare && _cands.some(tp => {
-        try { return navigator.canShare({ files: [new File([new Uint8Array(1)], f.name || 'file', { type: tp })] }); }
-        catch (_) { return false; }
-      }));
-      if (navigator.share && !fileShareable.includes(shExt) && !canFileShare) {
+      if (navigator.share && !fileShareable.includes(shExt)) {
         try {
           await navigator.share({ title: f.name || 'file', text: f.name || '', url: getFileUrls(f).share });
           recordFileOpen(f);
@@ -3433,13 +3414,11 @@
         };
         const mime = mimeByExt[ext] || (blob.type && blob.type !== 'application/octet-stream' ? blob.type : 'application/octet-stream');
         const file = new File([blob], f.name || 'file', { type: mime });
-        const attempts = shareMimeCandidates(f.name, blob.type)
-          .map(tp => new File([blob], f.name || 'file', { type: tp }))
-          .filter(c => { try { return !navigator.canShare || navigator.canShare({ files: [c] }); } catch (_) { return false; } });
-        shareBtn._preparedFile = attempts[0] || file;
+        shareBtn._preparedFile = file;
 
         let shared = false;
-        if (navigator.share && attempts.length) {
+        if (navigator.share) {
+          const attempts = [file, new File([blob], f.name || 'file', { type: 'application/octet-stream' })];
           for (const cand of attempts) {
             try {
               await navigator.share({ files: [cand] });
@@ -3448,7 +3427,7 @@
               if (shErr && shErr.name === 'AbortError') return;
               if (shErr && shErr.name === 'NotAllowedError') {
                 // انتهت صلاحية اللمسة بسبب وقت التحميل - اللمسة الجاية بتشارك فورًا
-                shareBtn._preparedFile = cand;
+                shareBtn._preparedFile = file;
                 originalIcon = '✅';
                 return;
               }
