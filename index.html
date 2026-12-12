@@ -4117,14 +4117,7 @@
   }
 
   async function osOpenFile(f){
-    // أونلاين: بيتفتح في المتصفح (معاينة Google Drive) + تخزين في الخلفية للأوفلاين
-    if(navigator.onLine !== false){
-      window.open(getFileUrls(f).view, '_blank', 'noopener');
-      osCacheFile(f);
-      return;
-    }
-    // أوفلاين: من النسخة المخزنة على الجهاز
-    if(isNativeGoogleType(f.type)){ alert(t('osNotSavedOffline')); return; }
+    if(isNativeGoogleType(f.type)){ window.open(getFileUrls(f).view, '_blank', 'noopener'); return; }
     const url = osUrl(f.id);
     const meta = loadJSON(OS_META_KEY, {});
     if(meta[f.id]){
@@ -4135,10 +4128,12 @@
           const blob = await res.blob();
           if(blob && blob.size){ openBlob(blob, f); return; }
         }
-      }catch(e){ /* تجاهل */ }
+      }catch(e){ /* هنكمل أونلاين */ }
       delete meta[f.id]; saveJSON(OS_META_KEY, meta); osRender();
     }
-    alert(t('osNotSavedOffline'));
+    if(navigator.onLine === false){ alert(t('osNotSavedOffline')); return; }
+    openDirect(url, f);
+    osCacheFile(f);
   }
 
   function osRender(){
