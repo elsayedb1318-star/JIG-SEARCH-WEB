@@ -1499,6 +1499,8 @@
       osSyncing: '⏳ Checking for updates…',
       osShowingSaved: '⚠️ Could not reach Drive — showing the saved list.',
       osNotSavedOffline: 'This file is not saved yet. Connect to the internet and open it once.',
+      osDownloadFailed: 'Could not load the file. Check your connection and try again.',
+      osTapAgain: 'File saved. Tap it again to choose the app.',
       selectionSearchGo: '🔍 Search',
       saveToFavoritesAria: 'Save to favorites',
       shareFileAria: 'Share file',
@@ -1605,6 +1607,8 @@
       osSyncing: '⏳ جاري فحص التحديثات…',
       osShowingSaved: '⚠️ تعذر الاتصال بـ Drive — يتم عرض القائمة المحفوظة.',
       osNotSavedOffline: 'الملف غير محفوظ بعد. اتصل بالإنترنت وافتحه مرة واحدة.',
+      osDownloadFailed: 'تعذر تحميل الملف. تأكد من الاتصال وحاول مرة أخرى.',
+      osTapAgain: 'تم حفظ الملف. اضغط عليه مرة تانية لاختيار التطبيق.',
       selectionSearchGo: '🔍 بحث',
       saveToFavoritesAria: 'إضافة للمفضلة',
       shareFileAria: 'مشاركة الملف',
@@ -4108,24 +4112,68 @@
     }
   }
 
-  async function osOpenFile(f){
-    if(isNativeGoogleType(f.type)){ window.open(getFileUrls(f).view, '_blank', 'noopener'); return; }
+  function osMime(f, blob){
+    const ext = ((f.name || '').split('.').pop() || '').toLowerCase();
+    const m = {
+      pdf:'application/pdf', xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      xls:'application/vnd.ms-excel', xlsm:'application/vnd.ms-excel.sheet.macroEnabled.12',
+      csv:'text/csv', docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      doc:'application/msword', pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+      ppt:'application/vnd.ms-powerpoint', zip:'application/zip', rar:'application/vnd.rar',
+      jpg:'image/jpeg', jpeg:'image/jpeg', png:'image/png', webp:'image/webp', svg:'image/svg+xml'
+    };
+    return m[ext] || (blob && blob.type && blob.type !== 'application/octet-stream' ? blob.type : 'application/octet-stream');
+  }
+  // بيجيب الملف من التخزين، ولو مش موجود بينزله مرة واحدة ويخزنه
+  async function osGetBlob(f){
     const url = osUrl(f.id);
     const meta = loadJSON(OS_META_KEY, {});
+    const cache = await caches.open(OS_CACHE_NAME);
     if(meta[f.id]){
-      try{
-        const cache = await caches.open(OS_CACHE_NAME);
-        const res = await cache.match(url);
-        if(res){
-          const blob = await res.blob();
-          if(blob && blob.size){ openBlob(blob, f); return; }
-        }
-      }catch(e){ /* هنكمل أونلاين */ }
-      delete meta[f.id]; saveJSON(OS_META_KEY, meta); osRender();
+      const res = await cache.match(url);
+      if(res){ const blob = await res.blob(); if(blob && blob.size) return blob; }
+      delete meta[f.id]; saveJSON(OS_META_KEY, meta);
     }
-    if(navigator.onLine === false){ alert(t('osNotSavedOffline')); return; }
-    openDirect(url, f);
-    osCacheFile(f);
+    if(navigator.onLine === false) throw new Error('OFFLINE');
+    const res = await fetch(url);
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    await cache.put(url, res.clone());
+    const blob = await res.blob();
+    if(!blob || !blob.size) throw new Error('EMPTY');
+    const m2 = loadJSON(OS_META_KEY, {});
+    m2[f.id] = { modifiedTime: f.modifiedTime, name: f.name };
+    saveJSON(OS_META_KEY, m2);
+    return blob;
+  }
+  async function osOpenFile(f){
+    if(isNativeGoogleType(f.type)){ window.open(getFileUrls(f).view, '_blank', 'noopener'); return; }
+    if(osState.busy[f.id]) return;
+    osState.busy[f.id] = true; osRender();
+    let blob = null;
+    try{
+      blob = await osGetBlob(f);
+    }catch(e){
+      delete osState.busy[f.id]; osRender();
+      alert(e && e.message === 'OFFLINE' ? t('osNotSavedOffline') : t('osDownloadFailed'));
+      return;
+    }
+    delete osState.busy[f.id]; osRender();
+    // قايمة اختيار التطبيق (Open with / Share) من النظام
+    let result = 'unsupported';
+    if(navigator.share){
+      const type = osMime(f, blob);
+      const attempts = [new File([blob], f.name || 'file', { type }), new File([blob], f.name || 'file', { type: 'application/octet-stream' })];
+      for(const file of attempts){
+        if(navigator.canShare && !navigator.canShare({ files: [file] })) continue;
+        try{ await navigator.share({ files: [file] }); result = 'shared'; break; }
+        catch(e){
+          if(e && e.name === 'AbortError'){ result = 'aborted'; break; }
+          if(e && e.name === 'NotAllowedError'){ result = 'needtap'; break; }
+        }
+      }
+    }
+    if(result === 'needtap'){ alert(t('osTapAgain')); return; }
+    if(result === 'unsupported') openBlob(blob, f);
   }
 
   function osRender(){
