@@ -1185,7 +1185,7 @@
   .osv-tl mark.osv-hit.active{background:rgba(255,90,0,.6);}
   .osv-msg{position:absolute;left:0;right:0;top:50%;text-align:center;color:#fff;font-size:15px;pointer-events:none;}
 
-  .os-scope{display:flex;align-items:center;gap:8px;margin:8px 6px 0;font-size:13.5px;font-weight:600;color:var(--blue-dark);cursor:pointer;user-select:none;width:fit-content;}
+  .os-scope{display:flex;align-items:center;justify-content:center;gap:8px;margin:10px auto 0;font-size:13.5px;font-weight:600;color:var(--blue-dark);cursor:pointer;user-select:none;width:fit-content;}
   .os-scope input{width:18px;height:18px;accent-color:var(--blue);cursor:pointer;margin:0;}
 </style>
 </head>
@@ -1221,9 +1221,9 @@
         </div>
         <div id="searchSuggestions" class="search-suggestions" style="display:none;"></div>
       </div>
+        <label class="os-scope" id="osScopeWrap"><input type="checkbox" id="osScope"><span id="osScopeLbl">📑 Search in Offline Sheet</span></label>
       <button type="button" id="searchBtn">🔍 Search</button>
     </form>
-    <label class="os-scope" id="osScopeWrap"><input type="checkbox" id="osScope"><span id="osScopeLbl">📑 Search in Offline Sheet</span></label>
     <div id="headerToolsRow" class="header-tools-row">
       <div class="advanced-search">
         <button type="button" id="advancedSearchBtn" class="tool-btn">🛠️ TOOLS</button>
