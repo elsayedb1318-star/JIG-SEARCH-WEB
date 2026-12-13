@@ -1184,6 +1184,9 @@
   .osv-tl mark.osv-hit{background:rgba(255,213,0,.5);color:transparent;border-radius:2px;}
   .osv-tl mark.osv-hit.active{background:rgba(255,90,0,.6);}
   .osv-msg{position:absolute;left:0;right:0;top:50%;text-align:center;color:#fff;font-size:15px;pointer-events:none;}
+
+  .os-scope{display:flex;align-items:center;gap:8px;margin:8px 6px 0;font-size:13.5px;font-weight:600;color:var(--blue-dark);cursor:pointer;user-select:none;width:fit-content;}
+  .os-scope input{width:18px;height:18px;accent-color:var(--blue);cursor:pointer;margin:0;}
 </style>
 </head>
 <body>
@@ -1220,6 +1223,7 @@
       </div>
       <button type="button" id="searchBtn">🔍 Search</button>
     </form>
+    <label class="os-scope" id="osScopeWrap"><input type="checkbox" id="osScope"><span id="osScopeLbl">📑 Search in Offline Sheet</span></label>
     <div id="headerToolsRow" class="header-tools-row">
       <div class="advanced-search">
         <button type="button" id="advancedSearchBtn" class="tool-btn">🛠️ TOOLS</button>
@@ -1534,6 +1538,10 @@
       osDownloadFailed: 'Could not load the file. Check your connection and try again.',
       osTapAgain: 'File saved. Tap it again to choose the app.',
       osvSearchPh: 'Search in file…',
+      osScopeLabel: '📑 Search in Offline Sheet',
+      osIndexing: '⏳ Indexing Offline Sheet files…',
+      osSkipped: ' (some files could not be read)',
+      osNoStored: 'No stored files yet. Open a file from Offline Sheet first.',
       osvLoading: 'Loading file…',
       osvNoMatch: '0',
       selectionSearchGo: '🔍 Search',
@@ -1645,6 +1653,10 @@
       osDownloadFailed: 'تعذر تحميل الملف. تأكد من الاتصال وحاول مرة أخرى.',
       osTapAgain: 'تم حفظ الملف. اضغط عليه مرة تانية لاختيار التطبيق.',
       osvSearchPh: 'ابحث داخل الملف…',
+      osScopeLabel: '📑 البحث داخل Offline Sheet',
+      osIndexing: '⏳ جاري فهرسة ملفات Offline Sheet…',
+      osSkipped: ' (تعذر قراءة بعض الملفات)',
+      osNoStored: 'لا توجد ملفات مخزنة بعد. افتح ملفًا من Offline Sheet أولًا.',
       osvLoading: 'جاري تحميل الملف…',
       osvNoMatch: '0',
       selectionSearchGo: '🔍 بحث',
@@ -1778,6 +1790,7 @@
     previewShareBtn.textContent = t('previewShareBtn');
     linksModalTitle.textContent = t('linksModalTitle');
     if(typeof osApplyLang === 'function') osApplyLang();
+    { const _l = document.getElementById('osScopeLbl'); if(_l) _l.textContent = t('osScopeLabel'); }
     linksModalClose.setAttribute('aria-label', t('closeAria'));
     selectionSearchGo.textContent = t('selectionSearchGo');
     selectionSearchClose.setAttribute('aria-label', t('closeAria'));
@@ -2230,6 +2243,7 @@
   // بتفتح ملف مباشرة (من غير معاينة) - مستخدمة من نتيجة البحث وكمان من
   // اقتراحات البحث. el اختياري (بيتحط عليه class "is-opening" وقت الفتح)
   async function openFileDirect(f, el){
+    if(typeof osSearchHook === 'function' && osSearchHook(f)) return;
     if(openingFileIds.has(f.id)) return; // منع الفتح المزدوج لو دوس مرتين بسرعة
     openingFileIds.add(f.id);
     if(el) el.classList.add('is-opening');
@@ -3633,6 +3647,12 @@
       loadMoreBtn.style.display = "none";
       return;
     }
+    osSearchHits = {};
+    if(document.getElementById('osScope') && document.getElementById('osScope').checked){
+      saveRecentSearch(term);
+      await runOfflineSheetSearch(term);
+      return;
+    }
     if(!checkSetup()) return;
 
     const myToken = ++searchToken; // عشان لو المستخدم كتب أسرع من رد الفهرسة، نتجاهل النتيجة القديمة
@@ -4389,12 +4409,12 @@
     if(osv.q){ const had = osv.cur; osvComputeHits(); osv.divs.forEach((d, i) => { if(d) osvHighlight(i); }); osvCountText(); if(had < 0 && osv.hits.length) osvGo(0); }
   }
 
-  async function osvOpen(f, blob){
+  async function osvOpen(f, blob, initQ){
     const lib = await osLoadPdfJs();
     const token = ++osv.token;
-    osv.open = true; osv.q = ''; osv.hits = []; osv.cur = -1; osv.texts = []; osv.zoom = 1;
-    osvEl('osvQ').value = '';
-    osvEl('osvCount').textContent = '';
+    osv.open = true; osv.q = (initQ || '').toLowerCase(); osv.hits = []; osv.cur = -1; osv.texts = []; osv.zoom = 1;
+    osvEl('osvQ').value = initQ || '';
+    osvEl('osvCount').textContent = initQ ? '…' : '';
     osvEl('osvTitle').textContent = f.name || '';
     osvEl('osvMsg').textContent = t('osvLoading');
     osvEl('osvQ').setAttribute('placeholder', t('osvSearchPh'));
@@ -4433,6 +4453,14 @@
     osvBuild();
     osvExtractText();
   }
+  (function osScopeInit(){
+    const cb = document.getElementById('osScope');
+    if(!cb) return;
+    try{ cb.checked = localStorage.getItem('jigsearch_os_scope') === '1'; }catch(e){}
+    cb.addEventListener('change', () => { try{ localStorage.setItem('jigsearch_os_scope', cb.checked ? '1' : '0'); }catch(e){} });
+    const lbl = document.getElementById('osScopeLbl');
+    if(lbl) lbl.textContent = t('osScopeLabel');
+  })();
   (function osvInit(){
     osvEl('osvClose').addEventListener('click', () => osvClose(false));
     osvEl('osvNext').addEventListener('click', () => osvGo(osv.cur + 1));
@@ -4457,7 +4485,78 @@
     });
   })();
 
-  async function osOpenFile(f){
+  var osSearchHits = {};
+  function osSearchHook(f){
+    const h = osSearchHits[f.id];
+    if(!h || f.type !== 'pdf') return false;
+    osOpenFile(f, h.q);
+    return true;
+  }
+  // فهرس نصي لكل PDF (بيتخزن مع الملف، وبيتجدد لو الملف اتعدّل)
+  async function osGetTextIndex(f){
+    const key = 'https://offlinesheet.local/text/' + f.id;
+    const cache = await caches.open(OS_CACHE_NAME);
+    const hit = await cache.match(key);
+    if(hit){
+      try{ const d = await hit.json(); if(d && d.mod === (f.modifiedTime || '') && Array.isArray(d.pages)) return d.pages; }catch(e){}
+    }
+    const blob = await osGetBlob(f);
+    const lib = await osLoadPdfJs();
+    const doc = await lib.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) }).promise;
+    const pages = [];
+    try{
+      for(let i = 1; i <= doc.numPages; i++){
+        const pg = await doc.getPage(i);
+        const tc = await pg.getTextContent();
+        pages.push(tc.items.map(it => (typeof it.str === 'string' ? it.str : '')).join(' ').toLowerCase());
+      }
+    }finally{ try{ doc.destroy(); }catch(e){} }
+    await cache.put(key, new Response(JSON.stringify({ mod: f.modifiedTime || '', pages }), { headers: { 'Content-Type': 'application/json' } }));
+    return pages;
+  }
+  async function runOfflineSheetSearch(term){
+    const myToken = ++searchToken;
+    const words = term.toLowerCase().split(/\s+/).filter(Boolean);
+    // البحث على الملفات المخزنة على الجهاز فقط
+    const storedMeta = loadJSON(OS_META_KEY, {});
+    const files = osState.files.filter(f => storedMeta[f.id]);
+    if(myToken !== searchToken) return;
+    if(!files.length){
+      resultsEl.innerHTML = ''; currentFiles = []; renderedCount = 0; loadMoreBtn.style.display = 'none';
+      setStatus(t('osNoStored'));
+      return;
+    }
+    const q = words.slice().sort((a, b) => b.length - a.length)[0] || term.toLowerCase();
+    const pdfs = files.filter(f => f.type === 'pdf');
+    let done = 0, skipped = 0;
+    const matched = [];
+    for(const f of files){
+      let pages = null;
+      if(f.type === 'pdf' && 'caches' in window){
+        setStatus(t('osIndexing') + ' ' + (++done) + '/' + pdfs.length);
+        try{ pages = await osGetTextIndex(f); }catch(e){ skipped++; }
+        if(myToken !== searchToken) return;
+      }
+      const nameLow = (f.name || '').toLowerCase();
+      const nameOk = words.every(w => nameLow.includes(w));
+      let contentOk = false;
+      if(pages){
+        const all = pages.join(' ');
+        contentOk = words.every(w => all.includes(w));
+      }
+      if(nameOk || contentOk){
+        matched.push(f);
+        osSearchHits[f.id] = { q };
+      }
+    }
+    matched.sort((a, b) => (a.name || '').localeCompare(b.name || '', undefined, { numeric: true, sensitivity: 'base' }));
+    lastSearchWordForms = null;
+    showResultsPage(matched, false);
+    setStatus((matched.length ? t('foundResults', { n: matched.length }) : t('noResults')) + (skipped ? t('osSkipped') : ''));
+    osRender();
+  }
+
+  async function osOpenFile(f, initQ){
     // PDF: عارض داخل التطبيق مع بحث (من التخزين، أو بينزل مرة واحدة ويتخزن)
     if(f.type === 'pdf' && 'caches' in window){
       if(osState.busy[f.id]) return;
@@ -4471,7 +4570,7 @@
       }
       delete osState.busy[f.id]; osRender();
       if(blob){
-        try{ await osvOpen(f, blob); return; }catch(e){ /* نكمل للفتح العادي */ }
+        try{ await osvOpen(f, blob, initQ); return; }catch(e){ /* نكمل للفتح العادي */ }
       }
     }
     // أونلاين: بيتفتح في المتصفح (معاينة Google Drive) + تخزين في الخلفية للأوفلاين
