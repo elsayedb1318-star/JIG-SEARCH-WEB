@@ -4421,7 +4421,7 @@
     osv.pages = []; osv.divs = []; osv.texts = []; osv.rendering = {};
     osvEl('osvPages').innerHTML = '';
     osvEl('osViewer').style.display = 'none';
-    if(!fromPop && history.state && history.state.osv){ try{ history.back(); }catch(e){} }
+    if(!fromPop && history.state && history.state.osv){ osv.closing = true; try{ history.back(); }catch(e){ osv.closing = false; } }
   }
   function osvZoom(delta){
     if(!osv.doc) return;
@@ -4450,7 +4450,11 @@
         osvEl('osvQ').blur();
       }
     });
-    window.addEventListener('popstate', () => { if(osv.open) osvClose(true); });
+    // زر الرجوع مابيقفلش العارض - بنرجّع الحالة مكانها، والقفل من ✕ بس
+    window.addEventListener('popstate', () => {
+      if(osv.closing){ osv.closing = false; return; }
+      if(osv.open){ try{ history.pushState({ osv: 1 }, ''); }catch(e){} }
+    });
   })();
 
   async function osOpenFile(f){
