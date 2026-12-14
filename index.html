@@ -4456,7 +4456,14 @@
     if(lbl) lbl.textContent = t('osScopeLabel');
   })();
   (function osvInit(){
-    osvEl('osvClose').addEventListener('click', () => osvClose(false));
+    osvEl('osvClose').addEventListener('click', () => {
+      if(osv.standalone){
+        window.close();
+        setTimeout(() => { location.href = location.origin + location.pathname; }, 250);
+        return;
+      }
+      osvClose(false);
+    });
     osvEl('osvNext').addEventListener('click', () => osvGo(osv.cur + 1));
     osvEl('osvPrev').addEventListener('click', () => osvGo(osv.cur - 1));
     osvEl('osvZoomIn').addEventListener('click', () => osvZoom(0.25));
@@ -4477,6 +4484,28 @@
       if(osv.closing){ osv.closing = false; return; }
       if(osv.open){ try{ history.pushState({ osv: 1 }, ''); }catch(e){} }
     });
+  })();
+
+  // لما الصفحة تتفتح بـ #osv=<id>&q=<كلمة> بتعرض العارض مباشرة (صفحة العارض الجديدة)
+  async function osBootViewer(id, q){
+    osv.standalone = true;
+    let f = osState.files.find(x => x.id === id);
+    if(!f){ const l = loadJSON(OS_LIST_KEY, { files: [] }).files || []; f = l.find(x => x.id === id); }
+    if(!f){ location.href = location.origin + location.pathname; return; }
+    try{
+      const blob = await osGetBlob(f);
+      await osvOpen(f, blob, q || '');
+    }catch(e){
+      alert(e && e.message === 'OFFLINE' ? t('osNotSavedOffline') : t('osDownloadFailed'));
+      location.href = location.origin + location.pathname;
+    }
+  }
+  (function osBootInit(){
+    const m = location.hash.match(/^#osv=([^&]+)(?:&q=(.*))?$/);
+    if(!m) return;
+    let id = '', q = '';
+    try{ id = decodeURIComponent(m[1]); q = m[2] ? decodeURIComponent(m[2]) : ''; }catch(e){ return; }
+    setTimeout(() => osBootViewer(id, q), 0);
   })();
 
   var osSearchHits = {};
@@ -4551,6 +4580,13 @@
   }
 
   async function osOpenFile(f, initQ){
+    // PDF: بيتفتح في صفحة (تاب) جديدة بدل نفس صفحة التطبيق
+    if(f.type === 'pdf' && 'caches' in window && !osv.standalone){
+      const url = location.origin + location.pathname + '#osv=' + encodeURIComponent(f.id) + (initQ ? '&q=' + encodeURIComponent(initQ) : '');
+      const w = window.open(url, '_blank');
+      if(w) return;
+      // لو المتصفح منع الصفحة الجديدة: نفتح في نفس الصفحة
+    }
     // PDF: عارض داخل التطبيق مع بحث (من التخزين، أو بينزل مرة واحدة ويتخزن)
     if(f.type === 'pdf' && 'caches' in window){
       if(osState.busy[f.id]) return;
