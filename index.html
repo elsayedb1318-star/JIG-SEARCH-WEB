@@ -1181,8 +1181,8 @@
   .osv-page canvas{display:block;}
   .osv-tl{position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;line-height:1;}
   .osv-tl span{position:absolute;white-space:pre;color:transparent;transform-origin:0 0;}
-  .osv-tl mark.osv-hit{background:rgba(255,213,0,.5);color:transparent;border-radius:2px;}
-  .osv-tl mark.osv-hit.active{background:rgba(255,90,0,.6);}
+  .osv-hl{position:absolute;background:rgba(255,213,0,.5);mix-blend-mode:multiply;border-radius:2px;pointer-events:none;}
+  .osv-hl.active{background:rgba(255,90,0,.6);}
   .osv-msg{position:absolute;left:0;right:0;top:50%;text-align:center;color:#fff;font-size:15px;pointer-events:none;}
 
   .os-scope{display:flex;align-items:center;justify-content:center;gap:8px;margin:10px auto 0;font-size:13.5px;font-weight:600;color:var(--blue-dark);cursor:pointer;user-select:none;width:fit-content;}
@@ -4244,43 +4244,39 @@
     c.textContent = osv.hits.length ? ((osv.cur + 1) + '/' + osv.hits.length + (osv.textsDone ? '' : '+')) : '0';
   }
 
+  // التلوين بيتحسب من إحداثيات النص نفسها (نفس الـ viewport بتاع الصفحة) فبيطلع في مكانه بالظبط
   function osvHighlight(i){
     const d = osv.divs[i];
-    if(!d || !d.__tl) return;
-    const divs = d.__tl.divs;
-    // النص الأصلي بيتاخد من الـ div نفسه (مش من مصفوفة منفصلة) عشان التلوين يطلع في مكانه الصح
-    divs.forEach(el => { if(el.__orig === undefined) el.__orig = el.textContent; if(el.__marked){ el.textContent = el.__orig; el.__marked = false; } });
+    if(!d || !d.__tc || !d.__ov) return;
+    const ov = d.__ov;
+    ov.innerHTML = '';
     if(!osv.q) return;
-    const q = osv.q;
-    let k = 0;
-    divs.forEach(el => {
-      const str = el.__orig;
-      if(!str) return;
-      const low = str.toLowerCase();
-      let pos = low.indexOf(q);
-      if(pos < 0) return;
-      const frag = document.createDocumentFragment();
-      let last = 0;
-      while(pos >= 0){
-        frag.appendChild(document.createTextNode(str.slice(last, pos)));
-        const m = document.createElement('mark');
-        m.className = 'osv-hit';
-        m.setAttribute('data-k', String(k++));
-        m.textContent = str.slice(pos, pos + q.length);
-        frag.appendChild(m);
-        last = pos + q.length;
-        pos = low.indexOf(q, last);
-      }
-      frag.appendChild(document.createTextNode(str.slice(last)));
-      el.textContent = '';
-      el.appendChild(frag);
-      el.__marked = true;
-    });
+    const q = osv.q, vp = d.__vp, U = window.pdfjsLib.Util;
     const h = osv.hits[osv.cur];
-    if(h && h.page === i){
-      const m = d.querySelector('mark[data-k="' + h.k + '"]');
-      if(m) m.classList.add('active');
-    }
+    const activeK = (h && h.page === i) ? h.k : -1;
+    let k = 0;
+    d.__tc.items.forEach(it => {
+      if(typeof it.str !== 'string' || !it.str) return;
+      const low = it.str.toLowerCase();
+      let pos = low.indexOf(q);
+      while(pos >= 0){
+        const kk = k++;
+        const tx = U.transform(vp.transform, it.transform);
+        const fh = Math.hypot(tx[2], tx[3]);
+        const w = (it.width || 0) * vp.scale;
+        const len = it.str.length;
+        if(Math.abs(tx[1]) < 0.05 * fh && fh > 0){
+          const r = document.createElement('div');
+          r.className = 'osv-hl' + (kk === activeK ? ' active' : '');
+          r.style.left = (tx[4] + w * pos / len) + 'px';
+          r.style.top = (tx[5] - fh * 0.85) + 'px';
+          r.style.width = Math.max(3, w * q.length / len) + 'px';
+          r.style.height = (fh * 1.05) + 'px';
+          ov.appendChild(r);
+        }
+        pos = low.indexOf(q, pos + q.length);
+      }
+    });
   }
 
   function osvRenderPage(i){
@@ -4300,16 +4296,13 @@
         canvas.style.height = vp.height + 'px';
         await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null }).promise;
         if(token !== osv.token || !osv.rendering[i]) return;
-        const tl = document.createElement('div');
-        tl.className = 'osv-tl';
         const tc = osv.texts[i] || await page.getTextContent();
-        const divs = [], strs = [];
-        await window.pdfjsLib.renderTextLayer({ textContentSource: tc, container: tl, viewport: vp, textDivs: divs, textContentItemsStr: strs }).promise;
-        if(token !== osv.token || !osv.rendering[i]) return;
+        const ov = document.createElement('div');
+        ov.className = 'osv-tl';
         wrap.innerHTML = '';
         wrap.appendChild(canvas);
-        wrap.appendChild(tl);
-        wrap.__tl = { divs, strs };
+        wrap.appendChild(ov);
+        wrap.__tc = tc; wrap.__vp = vp; wrap.__ov = ov;
         osvHighlight(i);
       }catch(e){ delete osv.rendering[i]; }
     })();
@@ -4320,7 +4313,7 @@
     if(!wrap || !osv.rendering[i]) return;
     delete osv.rendering[i];
     wrap.innerHTML = '';
-    wrap.__tl = null;
+    wrap.__tc = null; wrap.__ov = null;
   }
 
   function osvCountOccurrences(tc, q){
@@ -4353,7 +4346,7 @@
     await osvRenderPage(h.page);
     if(!osv.open) return;
     osvHighlight(h.page);
-    const m = wrap.querySelector('mark.active');
+    const m = wrap.querySelector('.osv-hl.active');
     if(m) m.scrollIntoView({ block: 'center', inline: 'center' });
   }
   function osvSearch(){
