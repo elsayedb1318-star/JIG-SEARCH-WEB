@@ -1171,8 +1171,8 @@
   /* Offline Sheet PDF viewer */
   #osViewer{position:fixed;inset:0;z-index:5000;background:#6b7280;display:none;flex-direction:column;}
   .osv-bar{display:flex;align-items:center;gap:6px;padding:8px;background:#1e3a8a;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.3);}
-  .osv-bar button{flex:0 0 auto;min-width:38px;height:38px;border:0;border-radius:10px;background:rgba(255,255,255,.16);color:#fff;font-size:16px;font-weight:700;cursor:pointer;}
-  .osv-bar input{flex:1 1 auto;min-width:0;height:38px;border:0;border-radius:10px;padding:0 12px;font-size:15px;font-family:inherit;background:#fff;color:#111;}
+  .osv-bar button{flex:0 0 auto;min-width:34px;padding:0;height:38px;border:0;border-radius:10px;background:rgba(255,255,255,.16);color:#fff;font-size:16px;font-weight:700;cursor:pointer;}
+  .osv-bar input{flex:1 1 0;width:0;min-width:60px;height:38px;border:0;border-radius:10px;padding:0 12px;font-size:15px;font-family:inherit;background:#fff;color:#111;}
   .osv-count{flex:0 0 auto;min-width:48px;text-align:center;font-size:12.5px;font-weight:700;}
   .osv-title{padding:4px 12px;background:#172554;color:#cbd5e1;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   #osvScroll{flex:1 1 auto;overflow:auto;-webkit-overflow-scrolling:touch;padding:8px 0;}
@@ -1211,7 +1211,7 @@
           <button type="button" id="qSearchIcon" class="search-input-icon" aria-label="Search">
             <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="2"/><path d="M19 19L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
           </button>
-          <input type="text" id="q" placeholder="Type your search term" enterkeyhint="search" />
+          <input type="text" id="q" placeholder="" enterkeyhint="search" />
           <button type="button" id="qClear" class="q-clear-btn" style="display:none;" aria-label="Clear search">✕</button>
         </div>
         <div id="folderFilterWrap" class="folder-filter-wrap" style="display:none;">
@@ -1751,7 +1751,7 @@
     langToggleBtn.setAttribute('aria-label', t('langToggleAria'));
     themeToggleBtn.setAttribute('aria-label', t(document.documentElement.classList.contains('dark') ? 'lightMode' : 'darkMode'));
 
-    qInput.placeholder = t('searchPlaceholder');
+    qInput.placeholder = '';
     qClear.setAttribute('aria-label', t('clearSearchAria'));
     qSearchIcon.setAttribute('aria-label', t('searchIconAria'));
     searchBtn.textContent = t('searchBtn');
@@ -4247,13 +4247,14 @@
   function osvHighlight(i){
     const d = osv.divs[i];
     if(!d || !d.__tl) return;
-    const divs = d.__tl.divs, strs = d.__tl.strs;
-    divs.forEach((el, j) => { if(el.__marked){ el.textContent = strs[j]; el.__marked = false; } });
+    const divs = d.__tl.divs;
+    // النص الأصلي بيتاخد من الـ div نفسه (مش من مصفوفة منفصلة) عشان التلوين يطلع في مكانه الصح
+    divs.forEach(el => { if(el.__orig === undefined) el.__orig = el.textContent; if(el.__marked){ el.textContent = el.__orig; el.__marked = false; } });
     if(!osv.q) return;
     const q = osv.q;
     let k = 0;
-    divs.forEach((el, j) => {
-      const str = strs[j];
+    divs.forEach(el => {
+      const str = el.__orig;
       if(!str) return;
       const low = str.toLowerCase();
       let pos = low.indexOf(q);
