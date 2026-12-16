@@ -1151,8 +1151,15 @@
 
   /* Offline Sheet */
   .bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr)) !important;}
-  .os-status-line{padding:10px 18px 0;font-size:12.5px;color:var(--muted);min-height:18px;}
-  .os-list{display:flex;flex-direction:column;gap:8px;padding:10px 18px 18px;max-height:60vh;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+  #offlineSheetOverlay{position:fixed;inset:0;z-index:4800;display:none;flex-direction:column;background:var(--bg);overflow:hidden;}
+  #offlineSheetOverlay .os-screen-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px 10px;background:var(--card);border-bottom:1px solid var(--border);}
+  #offlineSheetOverlay .os-screen-title{font-size:19px;font-weight:800;color:var(--text);}
+  #offlineSheetOverlay .os-screen-close{width:42px;height:42px;border:0;border-radius:13px;background:var(--bg);color:var(--text);font-size:21px;cursor:pointer;}
+  .os-status-line{padding:9px 18px 2px;font-size:12.5px;color:var(--muted);min-height:18px;}
+  .os-list{display:flex;flex-direction:column;gap:8px;padding:10px 18px 24px;flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+  .os-filters{display:flex;gap:8px;padding:10px 18px 0;overflow-x:auto;}
+  .os-filter{border:1px solid var(--border);border-radius:999px;padding:8px 16px;background:var(--card);color:var(--text);font-size:13px;font-weight:600;font-family:inherit;white-space:nowrap;cursor:pointer;}
+  .os-filter.active{background:var(--blue);border-color:var(--blue);color:#fff;}
   .os-item{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;box-sizing:border-box;text-align:start;padding:11px 12px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--blue-dark);font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;}
   .os-item:hover{border-color:var(--blue);box-shadow:var(--shadow-sm);}
   .os-name{min-width:0;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:2px;}
@@ -1170,10 +1177,12 @@
 
   /* Offline Sheet PDF viewer */
   #osViewer{position:fixed;inset:0;z-index:5000;background:#6b7280;display:none;flex-direction:column;}
-  .osv-bar{display:flex;align-items:center;gap:6px;padding:8px;background:#1e3a8a;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.3);}
-  .osv-bar button{flex:0 0 auto;min-width:34px;padding:0;height:38px;border:0;border-radius:10px;background:rgba(255,255,255,.16);color:#fff;font-size:16px;font-weight:700;cursor:pointer;}
-  .osv-bar input{flex:1 1 0;width:0;min-width:60px;height:38px;border:0;border-radius:10px;padding:0 12px;font-size:15px;font-family:inherit;background:#fff;color:#111;}
+  .osv-bar{display:flex;align-items:center;gap:8px;padding:10px;background:#1e3a8a;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.3);}
+  .osv-bar button{flex:0 0 auto;min-width:40px;padding:0 10px;height:40px;border:0;border-radius:11px;background:rgba(255,255,255,.16);color:#fff;font-size:17px;font-weight:700;cursor:pointer;}
+  .osv-bar input{flex:1 1 0;width:0;min-width:60px;height:40px;border:0;border-radius:11px;padding:0 12px;font-size:15px;font-family:inherit;background:#fff;color:#111;}
   .osv-count{flex:0 0 auto;min-width:48px;text-align:center;font-size:12.5px;font-weight:700;}
+  .osv-bottom{display:flex;align-items:center;justify-content:center;gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(15,23,42,.94);box-shadow:0 -4px 18px rgba(0,0,0,.22);}
+  .osv-bottom button{min-width:46px;height:42px;border:0;border-radius:13px;background:rgba(255,255,255,.15);color:#fff;font-size:19px;font-weight:700;}
   .osv-title{padding:4px 12px;background:#172554;color:#cbd5e1;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   #osvScroll{flex:1 1 auto;overflow:auto;-webkit-overflow-scrolling:touch;padding:8px 0;}
   #osvPages{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:100%;width:max-content;}
@@ -1353,26 +1362,19 @@
       <button id="osvClose" aria-label="Close">✕</button>
       <input id="osvQ" type="search" placeholder="Search in file…" autocomplete="off" enterkeyhint="search">
       <span id="osvCount" class="osv-count"></span>
-      <button id="osvPrev" aria-label="Previous">▲</button>
-      <button id="osvNext" aria-label="Next">▼</button>
-      <button id="osvZoomOut" aria-label="Zoom out">−</button>
-      <button id="osvZoomIn" aria-label="Zoom in">+</button>
     </div>
     <div id="osvTitle" class="osv-title"></div>
     <div id="osvScroll"><div id="osvPages"></div></div>
     <div id="osvMsg" class="osv-msg"></div>
+    <div class="osv-bottom"><button id="osvPrev" aria-label="Previous">▲</button><button id="osvNext" aria-label="Next">▼</button><button id="osvZoomOut" aria-label="Zoom out">−</button><button id="osvZoomIn" aria-label="Zoom in">＋</button></div>
   </div>
 
-  <div id="offlineSheetOverlay" class="camera-modal-overlay" style="display:none;">
-    <div class="camera-modal" role="dialog" aria-modal="true" aria-labelledby="offlineSheetTitle">
-      <div class="help-modal-header">
-        <h2 id="offlineSheetTitle">📑 Offline Sheet</h2>
-        <button id="offlineSheetClose" class="help-modal-close" aria-label="Close">✕</button>
-      </div>
-      <div class="os-search-wrap"><input id="osSearchInput" type="search" class="os-search-input" placeholder="Search inside available files…" autocomplete="off" enterkeyhint="search"></div>
-      <div id="osStatusLine" class="os-status-line"></div>
-      <div id="osList" class="os-list"></div>
-    </div>
+  <div id="offlineSheetOverlay" role="dialog" aria-modal="true" aria-labelledby="offlineSheetTitle">
+    <div class="os-screen-head"><h2 id="offlineSheetTitle" class="os-screen-title">📑 Offline Sheet</h2><button id="offlineSheetClose" class="os-screen-close" aria-label="Close">✕</button></div>
+    <div class="os-search-wrap"><input id="osSearchInput" type="search" class="os-search-input" placeholder="Search inside available files…" autocomplete="off" enterkeyhint="search"></div>
+    <div class="os-filters" role="group" aria-label="Filter files"><button type="button" class="os-filter active" data-os-filter="all">All</button><button type="button" class="os-filter" data-os-filter="available">Available</button><button type="button" class="os-filter" data-os-filter="needs">Needs download</button></div>
+    <div id="osStatusLine" class="os-status-line" role="status" aria-live="polite"></div>
+    <div id="osList" class="os-list"></div>
   </div>
 
   <div id="uploadModalOverlay" class="camera-modal-overlay" style="display:none;">
@@ -1530,6 +1532,10 @@
       linksModalTitle: '🔗 Links',
       offlineSheetBtn: 'Offline Sheet',
       offlineSheetTitle: '📑 Offline Sheet',
+      osFilterAll: 'All',
+      osFilterAvailable: 'Available',
+      osFilterNeeds: 'Needs download',
+      osAutoDownload: '⏳ Saving files for offline use in the background…',
       osAvailable: '✅ Available',
       osNeedsDownload: '⬇️ Needs download',
       osUpdating: '⏳ Updating',
@@ -1648,6 +1654,10 @@
       linksModalTitle: '🔗 Links',
       offlineSheetBtn: 'Offline Sheet',
       offlineSheetTitle: '📑 Offline Sheet',
+      osFilterAll: 'الكل',
+      osFilterAvailable: 'متاح',
+      osFilterNeeds: 'يحتاج تحميل',
+      osAutoDownload: '⏳ جاري حفظ الملفات للاستخدام بدون إنترنت في الخلفية…',
       osAvailable: '✅ متاح',
       osNeedsDownload: '⬇️ يحتاج للتحميل',
       osUpdating: '⏳ جاري التحديث',
@@ -4106,7 +4116,7 @@
   var OS_CACHE_NAME = 'offlinesheet-v1'; // اسم مقصود: مايبدأش بـ jigsearch- عشان Deep Refresh مايمسحوش
   var OS_LIST_KEY = 'jigsearch_offline_sheet_list_v1';
   var OS_META_KEY = 'jigsearch_offline_sheet_meta_v1';
-  var osState = { files: loadJSON(OS_LIST_KEY, {files: []}).files || [], syncing: false, busy: {}, error: false, loaded: false };
+  var osState = { files: loadJSON(OS_LIST_KEY, {files: []}).files || [], syncing: false, busy: {}, error: false, loaded: false, filter: 'all', prefetching: false };
 
   function osUrl(id){ return getFileContentUrl(id); }
 
@@ -4154,6 +4164,23 @@
     }
   }
 
+  async function osPrefetchAll(files){
+    if(osState.prefetching || navigator.onLine === false || !('caches' in window)) return;
+    osState.prefetching = true;
+    try{
+      for(const f of files){
+        if(navigator.onLine === false) break;
+        if(isNativeGoogleType(f.type)) continue;
+        const meta = loadJSON(OS_META_KEY, {});
+        if(meta[f.id] && meta[f.id].modifiedTime === f.modifiedTime){
+          const cache = await caches.open(OS_CACHE_NAME);
+          if(await cache.match(osUrl(f.id))) continue;
+        }
+        await osCacheFile(f);
+      }
+    }finally{ osState.prefetching = false; osRender(); }
+  }
+
   async function osSync(){
     if(osState.syncing || navigator.onLine === false) return;
     osState.syncing = true; osRender();
@@ -4171,10 +4198,9 @@
       }
       saveJSON(OS_META_KEY, meta);
       osRender();
-      for(const f of files){
-        const m = meta[f.id];
-        if(m && m.modifiedTime !== f.modifiedTime) await osCacheFile(f);
-      }
+      // أول اتصال (وأي اتصال لاحق): حفظ كل الملفات القابلة للتنزيل بصمت في الخلفية.
+      // ملفات Google الأصلية تظل Online-only لأنها لا تُخزّن كملفات عادية.
+      await osPrefetchAll(files);
     }catch(e){
       osState.error = true;
     }finally{
@@ -4578,7 +4604,7 @@
     if(!listEl || !statusEl) return;
     const meta = loadJSON(OS_META_KEY, {});
     const sr = osState.search;
-    statusEl.textContent = (sr && sr.running) ? t('osSearching') : (osState.syncing ? t('osSyncing') : (osState.error ? t('osShowingSaved') : ''));
+    statusEl.textContent = (sr && sr.running) ? t('osSearching') : (osState.prefetching ? t('osAutoDownload') : (osState.syncing ? t('osSyncing') : (osState.error ? t('osShowingSaved') : '')));
     listEl.innerHTML = '';
     const searching = !!(sr && sr.q);
     let items; // [{f, sub}]
@@ -4604,6 +4630,12 @@
         .sort((a, b) => ((a.path || '') + '\u0000' + a.name).localeCompare((b.path || '') + '\u0000' + b.name, undefined, { numeric: true, sensitivity: 'base' }))
         .map(f => ({ f, sub: f.path || '' }));
     }
+    const metaForFilter = loadJSON(OS_META_KEY, {});
+    items = items.filter(({f}) => {
+      const available = !!metaForFilter[f.id] && !isNativeGoogleType(f.type);
+      return osState.filter === 'available' ? available : osState.filter === 'needs' ? !available : true;
+    });
+    if(!items.length){ const d = document.createElement('div'); d.className = 'os-empty'; d.textContent = t('osNoMatch'); listEl.appendChild(d); return; }
     items.forEach(({ f, sub }) => {
       const row = document.createElement('button');
       row.type = 'button';
@@ -4676,6 +4708,7 @@
     if(btn) setNavText(btn, t('offlineSheetBtn'));
     const si = document.getElementById('osSearchInput');
     if(si) si.setAttribute('placeholder', t('osSearchPh'));
+    document.querySelectorAll('[data-os-filter]').forEach(b => { const k = b.dataset.osFilter; b.textContent = t(k === 'all' ? 'osFilterAll' : k === 'available' ? 'osFilterAvailable' : 'osFilterNeeds'); b.classList.toggle('active', osState.filter === k); });
     osRender();
   }
   function osOpenModal(){
@@ -4696,6 +4729,7 @@
     if(!btn || !ov || !close) return;
     btn.addEventListener('click', () => { closeAdvancedMenu(); osOpenModal(); });
     close.addEventListener('click', osCloseModal);
+    document.querySelectorAll('[data-os-filter]').forEach(b => b.addEventListener('click', () => { osState.filter = b.dataset.osFilter; osApplyLang(); }));
     const si = document.getElementById('osSearchInput');
     if(si){
       let tm = null;
@@ -4704,10 +4738,11 @@
       si.addEventListener('search', () => { if(!si.value) osRunSearch(''); });
     }
     ov.addEventListener('click', (e) => { if(e.target === ov) osCloseModal(); });
+    window.addEventListener('keydown', e => { if(e.key === 'Escape' && ov.style.display !== 'none') osCloseModal(); });
     // تحديث تلقائي مع أول اتصال: عند فتح الصفحة، وعند رجوع النت - بس لو فيه ملفات محفوظة فعلًا
-    const syncIfStored = () => { if(Object.keys(loadJSON(OS_META_KEY, {})).length) osSync(); };
-    window.addEventListener('online', syncIfStored);
-    setTimeout(syncIfStored, 4000);
+    const syncWhenOnline = () => { if(navigator.onLine !== false) osSync(); };
+    window.addEventListener('online', syncWhenOnline);
+    setTimeout(syncWhenOnline, 1200);
   })();
 
   function closeLinksModal(){ linksModalOverlay.style.display = 'none'; }
