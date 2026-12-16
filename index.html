@@ -1270,6 +1270,47 @@
   html.dark .bottom-nav{background:#142139!important;border-color:#2a3e5f!important}
   html.dark .bottom-nav .tool-btn,html.dark .bottom-nav .advanced-search>.tool-btn{color:#d9e7ff!important}
   @media(max-width:420px){.quick-tools-grid{gap:8px;margin-top:15px}.quick-tool-card{min-height:88px}.quick-tool-label{font-size:11px}.bottom-nav .nav-label{font-size:9px}}
+
+/* === JIG SEARCH approved reference layout (mobile-first) ===
+   Keep original controls and IDs so all existing search/OCR/Drive logic remains intact. */
+:root{--blue:#1765ed;--blue-dark:#1046bd;--bg:#edf2fb;--card:#fff;--text:#14264b;--muted:#71809a;--border:#dce5f4}
+body{background:#edf2fb!important;align-items:stretch!important;padding-bottom:76px!important}
+.header.sticky-top{width:100%;max-width:760px;margin:0 auto;padding:18px 18px 18px!important;background:#f9fbff!important;border:0!important;border-radius:0 0 30px 30px!important;box-shadow:0 14px 34px rgba(26,58,112,.08)!important;position:relative!important;overflow:visible}
+.brand{max-width:620px;margin:0 auto 18px!important;gap:12px!important}
+.brand-icon{width:62px!important;height:62px!important;border-radius:22px!important;background:linear-gradient(145deg,#0879ff,#1550cf)!important;box-shadow:0 9px 22px rgba(23,101,237,.28)!important}
+.brand-icon svg{width:39px!important;height:39px!important}
+.title{font-size:clamp(23px,6vw,32px)!important;color:#111d39!important;letter-spacing:-.4px!important}
+.brand-title-wrap .powered{font-size:12px!important;color:#64748b!important}
+.header-corner-btn{min-width:48px!important;min-height:48px!important;border-radius:16px!important;background:#fff!important}
+.home-welcome{max-width:620px!important;min-height:150px!important;margin:0 auto 16px!important;padding:22px 22px!important;border-radius:26px!important;background:linear-gradient(115deg,#e8f2ff 0%,#dceaff 58%,#f3f7ff 100%)!important;border:1px solid #d6e5fc!important;color:#173b78!important;box-shadow:none!important}
+.welcome-copy{max-width:75%}.welcome-kicker{font-size:11px!important;letter-spacing:1.5px!important;color:#7189b0!important}.welcome-copy h2{font-size:clamp(20px,5vw,27px)!important;color:#173b78!important;margin:8px 0!important}.welcome-copy p{font-size:14px!important;line-height:1.5!important;color:#52698e!important;max-width:360px!important}
+.welcome-art{width:104px!important;height:104px!important;flex-basis:104px!important;border-radius:25px!important;background:rgba(255,255,255,.56)!important;border:1px solid #e0eafa!important;transform:none!important}.welcome-art svg{width:90%!important}.welcome-art i{width:11px!important;height:11px!important}.welcome-art b{width:8px!important;height:8px!important}
+.search-box{max-width:620px!important;display:block!important;margin:0 auto!important}
+.search-input-wrap{min-height:66px!important;border-radius:24px!important;border:1px solid #cbdaf3!important;background:#fff!important;box-shadow:0 0 0 4px rgba(35,103,225,.08),0 5px 15px rgba(20,50,100,.04)!important;padding-inline:8px!important}
+.search-input-inner{min-height:64px!important;order:2!important}.search-input-icon{left:15px!important;width:22px!important;height:22px!important}.search-input-inner input{font-size:16px!important;padding:15px 42px 15px 48px!important}
+.folder-filter-wrap{display:flex!important;order:1!important;flex:0 0 112px!important;border-inline-end:1px solid #e0e7f2!important;border-inline-start:0!important}
+.folder-filter-select{display:block!important;width:100%!important;min-height:60px!important;border:0!important;background-color:transparent!important;text-align:center!important;font-size:14px!important;color:#34425e!important}
+#searchBtn{display:none!important}
+#searchBtn.ref-search-button{display:grid!important;position:absolute!important;right:8px!important;top:7px!important;width:50px!important;height:50px!important;min-height:50px!important;margin:0!important;padding:0!important;border:0!important;border-radius:17px!important;background:linear-gradient(145deg,#0879ff,#1550cf)!important;color:transparent!important;font-size:0!important;box-shadow:0 6px 14px rgba(23,101,237,.24)!important;z-index:5}
+#searchBtn.ref-search-button:after{content:'⌕';font-size:38px;line-height:1;color:white;position:absolute;inset:0;display:grid;place-items:center}
+.search-input-wrap{position:relative!important;padding-right:58px!important}
+.recent-searches{max-width:620px!important;justify-content:flex-start!important;margin:14px auto 0!important;gap:8px!important}
+.recent-searches-label{font-size:13px!important;color:#6d7c96!important}.recent-chip-wrap{border-radius:22px!important;background:#f1f5ff!important;border:1px solid #e0e8f7!important;padding:7px 12px!important}.recent-chip{font-size:13px!important;color:#3c5c91!important}
+#headerToolsRow{display:none!important}
+.quick-tools-grid{max-width:620px!important;margin:22px auto 10px!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+.quick-tool-card{min-height:126px!important;border-radius:23px!important;padding:14px 10px!important;gap:10px!important;font-size:14px!important;background:#fff!important;border:1px solid #dce6f5!important;box-shadow:0 5px 16px rgba(25,55,105,.055)!important;color:#18345f!important}
+.quick-tool-icon{width:48px!important;height:48px!important;border-radius:14px!important;font-size:27px!important}
+.quick-tool-label{font-size:14px!important;line-height:1.3!important;font-weight:750!important}
+#quickToolsGrid #scanBtn{background:linear-gradient(160deg,#f6f0ff,#fff)!important}#quickToolsGrid #ocrBtn{background:linear-gradient(160deg,#eafaf5,#fff)!important}#quickToolsGrid #offlineSheetBtn{background:linear-gradient(160deg,#fff4e7,#fff)!important}#quickToolsGrid #importantLinksBtn{background:linear-gradient(160deg,#eaf2ff,#fff)!important}
+#quickToolsGrid #scanBtn .quick-tool-icon{background:#8749f4!important;color:#fff!important}#quickToolsGrid #ocrBtn .quick-tool-icon{background:#0dbb8b!important;color:#fff!important}#quickToolsGrid #offlineSheetBtn .quick-tool-icon{background:#ff8a22!important;color:#fff!important}#quickToolsGrid #importantLinksBtn .quick-tool-icon{background:#176cf0!important;color:#fff!important}
+.bottom-nav{position:fixed!important;left:50%!important;bottom:0!important;transform:translateX(-50%)!important;z-index:1000!important;width:100%!important;max-width:760px!important;margin:0!important;padding:9px 8px calc(9px + env(safe-area-inset-bottom))!important;border:1px solid #dce5f3!important;border-bottom:0!important;border-radius:25px 25px 0 0!important;background:rgba(255,255,255,.97)!important;box-shadow:0 -5px 22px rgba(24,54,103,.08)!important;backdrop-filter:blur(14px)!important}
+.bottom-nav .tool-btn,.bottom-nav .advanced-search>.tool-btn{min-height:62px!important;color:#536381!important}.bottom-nav .nav-icon{font-size:24px!important}.bottom-nav .nav-label{font-size:11px!important;color:#536381!important}
+.content{width:100%!important;max-width:760px!important;margin:0 auto!important;padding:22px 18px 90px!important}
+#homeTabs{display:none!important}.status{border-radius:18px!important;background:#fff!important;border-color:#dfe7f4!important;color:#63738d!important}
+.result-item{border-radius:20px!important;background:#fff!important;border:1px solid #e1e8f3!important;box-shadow:0 5px 15px rgba(20,50,100,.045)!important;margin-bottom:12px!important}
+html.dark body{background:#091326!important}html.dark .header.sticky-top{background:#101a2d!important;box-shadow:0 14px 34px rgba(0,0,0,.22)!important}html.dark .title{color:#f4f7ff!important}html.dark .brand-title-wrap .powered{color:#aab9d2!important}html.dark .header-corner-btn{background:#1a2942!important;color:#eef4ff!important}html.dark .home-welcome{background:linear-gradient(115deg,#102b58,#142f61 60%,#192b4d)!important;border-color:#294879!important}html.dark .welcome-copy h2,html.dark .welcome-copy p,html.dark .welcome-kicker{color:#edf4ff!important}html.dark .search-input-wrap{background:#1a2740!important;border-color:#405b88!important}html.dark .folder-filter-select{color:#e4edff!important}html.dark .recent-chip-wrap{background:#1b2b45!important;border-color:#344b70!important}html.dark .recent-chip{color:#d7e5ff!important}html.dark .quick-tool-card{background:#182740!important;color:#edf4ff!important;border-color:#2d4367!important}html.dark .bottom-nav{background:rgba(15,27,47,.97)!important;border-color:#2c4265!important}html.dark .bottom-nav .nav-label,html.dark .bottom-nav .tool-btn{color:#d5e4ff!important}html.dark .result-item,html.dark .status{background:#17243a!important;border-color:#2b3e5e!important;color:#eaf1ff!important}
+@media(max-width:420px){.header.sticky-top{padding:17px 16px 18px!important}.brand{gap:8px!important}.brand-icon{width:58px!important;height:58px!important}.title{font-size:25px!important}.brand-title-wrap .powered{font-size:11px!important}.home-welcome{min-height:142px!important;padding:18px 17px!important}.welcome-art{width:88px!important;height:88px!important;flex-basis:88px!important}.welcome-copy h2{font-size:20px!important}.welcome-copy p{font-size:12px!important}.folder-filter-wrap{flex-basis:90px!important}.search-input-wrap{min-height:62px!important}.search-input-inner{min-height:60px!important}.folder-filter-select{min-height:58px!important}.quick-tools-grid{gap:10px!important;margin-top:20px!important}.quick-tool-card{min-height:116px!important}.quick-tool-label{font-size:12px!important}.content{padding:20px 16px 88px!important}}
+
 </style>
 </head>
 <body>
@@ -1279,7 +1320,7 @@
       <button type="button" id="langToggleBtn" class="header-corner-btn" aria-label="Switch language">AR</button>
       <div class="brand-center">
         <div class="brand-icon">
-          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="10.5" cy="10.5" r="6.5" stroke="#fff" stroke-width="2"/><path d="M19 19L15 15" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+          <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M10 5h18l9 9v13" stroke="white" stroke-width="3.5" stroke-linejoin="round"/><path d="M28 5v10h9M10 5v37h17" stroke="white" stroke-width="3.5" stroke-linejoin="round"/><path d="M15 20h13M15 26h9" stroke="white" stroke-width="2.8" stroke-linecap="round"/><circle cx="31" cy="31" r="8" stroke="white" stroke-width="3.5"/><path d="m37 37 6 6" stroke="white" stroke-width="3.5" stroke-linecap="round"/></svg>
         </div>
         <div class="brand-title-wrap">
           <h1 class="title">JIG SEARCH</h1>
@@ -3809,8 +3850,22 @@
       btn.innerHTML='<span class="quick-tool-icon" aria-hidden="true">'+icon+'</span><span class="quick-tool-label">'+label+'</span>';
       quick.appendChild(btn);
     });
-    // عناصر المفضلة والحديثة والتعليمات والأدوات في شريط التنقل السفلي.
-    nav.append(recent, favorites, instructions, advanced);
+    // عناصر التنقل السفلية: الرئيسية، المفضلة، الأخيرة، الأدوات.
+    const home = document.createElement('button');
+    home.type = 'button'; home.className = 'tool-btn';
+    home.innerHTML = '<span class="nav-icon" aria-hidden="true">⌂</span><span class="nav-label">Home</span>';
+    home.addEventListener('click', () => { window.scrollTo({top:0,behavior:'smooth'}); });
+    decorate(recent,'◷','Recent');
+    decorate(favorites,'★','Favorites');
+    decorate(instructions,'▣','Instructions');
+    decorate(document.getElementById('advancedSearchBtn'),'▦','Tools');
+    nav.append(home, favorites, recent, advanced);
+    // Put the existing search action inside the search field, as in the reference.
+    const searchButton = document.getElementById('searchBtn');
+    const searchWrap = document.querySelector('.search-input-wrap');
+    const folderWrap = document.getElementById('folderFilterWrap');
+    if(folderWrap) folderWrap.style.display = 'flex';
+    if(searchButton && searchWrap){ searchButton.classList.add('ref-search-button'); searchWrap.appendChild(searchButton); }
     const headerTools = document.getElementById('headerToolsRow');
     if(headerTools) headerTools.style.display='none';
     const tabs = document.getElementById('homeTabs');
