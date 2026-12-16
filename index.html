@@ -1149,22 +1149,30 @@
   .share-menu-item{background:none;border:0;box-shadow:none;color:inherit;font:inherit;font-size:.95rem;text-align:start;padding:10px 12px;border-radius:9px;cursor:pointer;width:100%;}
   .share-menu-item:active,.share-menu-item:hover{background:rgba(26,86,219,.10);}
 
-  /* Offline Sheet */
+  /* Offline Sheet: full-screen file manager */
   .bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr)) !important;}
-  #offlineSheetOverlay{position:fixed;inset:0;z-index:4800;display:none;flex-direction:column;background:var(--bg);overflow:hidden;}
-  #offlineSheetOverlay .os-screen-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px 10px;background:var(--card);border-bottom:1px solid var(--border);}
-  #offlineSheetOverlay .os-screen-title{font-size:19px;font-weight:800;color:var(--text);}
-  #offlineSheetOverlay .os-screen-close{width:42px;height:42px;border:0;border-radius:13px;background:var(--bg);color:var(--text);font-size:21px;cursor:pointer;}
-  .os-status-line{padding:9px 18px 2px;font-size:12.5px;color:var(--muted);min-height:18px;}
-  .os-list{display:flex;flex-direction:column;gap:8px;padding:10px 18px 24px;flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;}
-  .os-filters{display:flex;gap:8px;padding:10px 18px 0;overflow-x:auto;}
-  .os-filter{border:1px solid var(--border);border-radius:999px;padding:8px 16px;background:var(--card);color:var(--text);font-size:13px;font-weight:600;font-family:inherit;white-space:nowrap;cursor:pointer;}
+  .os-screen{position:fixed;inset:0;z-index:4500;display:flex;flex-direction:column;background:var(--bg);}
+  .os-screen-panel{width:100%;height:100%;min-height:0;display:flex;flex-direction:column;background:var(--bg);}
+  .os-screen-header{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;background:var(--card);border-bottom:1px solid var(--border);box-shadow:var(--shadow-sm);}
+  .os-screen-header h2{margin:0;font-size:19px;color:var(--blue);}
+  .os-search-wrap{padding:12px 14px 8px;background:var(--bg);}
+  .os-search-input{width:100%;box-sizing:border-box;height:46px;border-radius:13px;border:1px solid var(--blue);background:var(--card);color:var(--text);padding:0 14px;font-size:15px;font-family:inherit;outline:none;}
+  .os-search-input:focus{box-shadow:0 0 0 3px rgba(26,86,219,.18);}
+  .os-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:4px 14px 10px;background:var(--bg);}
+  .os-filter{min-width:0;padding:10px 5px;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--muted);font:600 12px/1.25 inherit;cursor:pointer;}
+  .os-filter span{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;margin-inline-start:3px;padding:0 5px;border-radius:20px;background:var(--bg);font-size:11px;}
   .os-filter.active{background:var(--blue);border-color:var(--blue);color:#fff;}
-  .os-item{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;box-sizing:border-box;text-align:start;padding:11px 12px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--blue-dark);font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;}
+  .os-filter.active span{background:rgba(255,255,255,.2);color:#fff;}
+  .os-status-line{padding:4px 16px 8px;font-size:12px;color:var(--muted);min-height:16px;background:var(--bg);}
+  .os-list{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:8px;padding:4px 14px calc(18px + env(safe-area-inset-bottom));overflow-y:auto;-webkit-overflow-scrolling:touch;}
+  .os-item{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;box-sizing:border-box;text-align:start;padding:13px 12px;border-radius:13px;border:1px solid var(--border);border-inline-start:4px solid var(--border);background:var(--card);color:var(--text);font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;}
   .os-item:hover{border-color:var(--blue);box-shadow:var(--shadow-sm);}
-  .os-name{min-width:0;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:2px;}
+  .os-item:has(.os-badge.ok){border-inline-start-color:#16a34a;}
+  .os-item:has(.os-badge.need){border-inline-start-color:#d97706;}
+  .os-item:has(.os-badge.busy){border-inline-start-color:#2563eb;}
+  .os-name{min-width:0;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:3px;}
   .os-path{font-size:11px;font-weight:500;color:var(--muted);}
-  .os-badge{flex:0 0 auto;font-size:11.5px;font-weight:700;padding:4px 9px;border-radius:999px;white-space:nowrap;}
+  .os-badge{flex:0 0 auto;font-size:11px;font-weight:750;padding:5px 8px;border-radius:999px;white-space:nowrap;}
   .os-badge.ok{background:#dcf5e4;color:#14683a;}
   .os-badge.need{background:#fdeccc;color:#8a5a00;}
   .os-badge.busy{background:#dfe9ff;color:#1a56db;}
@@ -1173,18 +1181,16 @@
   html.dark .os-badge.need{background:#4a3a14;color:#f3cd7a;}
   html.dark .os-badge.busy{background:#1d3566;color:#a9c6ff;}
   html.dark .os-badge.web{background:#2b313c;color:#c3cad6;}
-  .os-empty{padding:18px;text-align:center;color:var(--muted);font-size:14px;}
+  .os-empty{padding:24px 18px;text-align:center;color:var(--muted);font-size:14px;}
 
-  /* Offline Sheet PDF viewer */
-  #osViewer{position:fixed;inset:0;z-index:5000;background:#6b7280;display:none;flex-direction:column;}
-  .osv-bar{display:flex;align-items:center;gap:8px;padding:10px;background:#1e3a8a;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.3);}
-  .osv-bar button{flex:0 0 auto;min-width:40px;padding:0 10px;height:40px;border:0;border-radius:11px;background:rgba(255,255,255,.16);color:#fff;font-size:17px;font-weight:700;cursor:pointer;}
-  .osv-bar input{flex:1 1 0;width:0;min-width:60px;height:40px;border:0;border-radius:11px;padding:0 12px;font-size:15px;font-family:inherit;background:#fff;color:#111;}
-  .osv-count{flex:0 0 auto;min-width:48px;text-align:center;font-size:12.5px;font-weight:700;}
-  .osv-bottom{display:flex;align-items:center;justify-content:center;gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(15,23,42,.94);box-shadow:0 -4px 18px rgba(0,0,0,.22);}
-  .osv-bottom button{min-width:46px;height:42px;border:0;border-radius:13px;background:rgba(255,255,255,.15);color:#fff;font-size:19px;font-weight:700;}
-  .osv-title{padding:4px 12px;background:#172554;color:#cbd5e1;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  #osvScroll{flex:1 1 auto;overflow:auto;-webkit-overflow-scrolling:touch;padding:8px 0;}
+  /* PDF viewer: pinned search header + floating bottom controls */
+  #osViewer{position:fixed;inset:0;z-index:5000;background:#6b7280;display:none;flex-direction:column;padding-bottom:env(safe-area-inset-bottom);}
+  .osv-searchbar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:7px;padding:8px;background:#1e3a8a;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.3);}
+  .osv-searchbar button,.osv-bottom-controls button{flex:0 0 auto;min-width:38px;height:40px;border:0;border-radius:11px;background:rgba(255,255,255,.17);color:#fff;font-size:18px;font-weight:800;cursor:pointer;}
+  .osv-searchbar input{flex:1 1 auto;width:0;min-width:60px;height:40px;border:0;border-radius:10px;padding:0 12px;font-size:15px;font-family:inherit;background:#fff;color:#111;}
+  .osv-count{flex:0 0 auto;min-width:48px;text-align:center;font-size:13px;font-weight:800;color:#fff;}
+  .osv-title{padding:5px 12px;background:#172554;color:#cbd5e1;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #osvScroll{flex:1 1 auto;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:8px 0 82px;}
   #osvPages{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:100%;width:max-content;}
   .osv-page{position:relative;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.35);flex:0 0 auto;}
   .osv-page canvas{display:block;}
@@ -1192,124 +1198,11 @@
   .osv-tl span{position:absolute;white-space:pre;color:transparent;transform-origin:0 0;}
   .osv-hl{position:absolute;background:rgba(255,213,0,.5);mix-blend-mode:multiply;border-radius:2px;pointer-events:none;}
   .osv-hl.active{background:rgba(255,90,0,.6);}
+  .osv-bottom-controls{position:absolute;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:8;display:flex;align-items:center;gap:9px;padding:8px 12px;border:1px solid rgba(255,255,255,.2);border-radius:18px;background:rgba(20,38,77,.94);box-shadow:0 8px 28px rgba(0,0,0,.35);backdrop-filter:blur(12px);}
+  .osv-bottom-controls button{min-width:44px;height:44px;font-size:20px;}
+  .osv-control-spacer{width:12px;border-inline-start:1px solid rgba(255,255,255,.25);height:28px;}
   .osv-msg{position:absolute;left:0;right:0;top:50%;text-align:center;color:#fff;font-size:15px;pointer-events:none;}
-
-  .os-scope{display:flex;align-items:center;justify-content:center;gap:8px;margin:10px auto 0;font-size:13.5px;font-weight:600;color:var(--blue-dark);cursor:pointer;user-select:none;width:fit-content;}
-  .os-scope input{width:18px;height:18px;accent-color:var(--blue);cursor:pointer;margin:0;}
-
-  .os-search-wrap{padding:12px 18px 0;}
-  .os-search-input{width:100%;box-sizing:border-box;height:42px;border-radius:12px;border:1px solid var(--blue);background:var(--card);color:var(--text);padding:0 14px;font-size:15px;font-family:inherit;outline:none;}
-  .os-search-input:focus{box-shadow:0 0 0 3px rgba(26,86,219,.18);}
-
-  /* JIG SEARCH 2.0 – refreshed home screen */
-  body{background:linear-gradient(180deg,#f7f9ff 0,#eef2f8 58%,#edf1f7 100%);}
-  .header.sticky-top{padding:22px 18px 18px;background:linear-gradient(180deg,#fff 0%,#fbfcff 100%);border-bottom:1px solid rgba(26,86,219,.08);box-shadow:0 12px 30px rgba(28,55,105,.07);border-radius:0 0 30px 30px;}
-  .brand{max-width:620px;margin-bottom:20px;}
-  .brand-icon{width:48px;height:48px;border-radius:16px;box-shadow:0 8px 20px rgba(26,86,219,.28);}
-  .brand-icon svg{width:25px;height:25px;}
-  .title{font-size:clamp(22px,5.5vw,31px);letter-spacing:.1px;color:#17233d;}
-  .brand-title-wrap .powered{font-size:12px;color:#71809a;}
-  .header-corner-btn{min-width:48px;min-height:42px;border-radius:16px;padding:8px 13px;background:#fff;}
-  .home-welcome{max-width:620px;min-height:112px;margin:0 auto 18px;padding:18px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;overflow:hidden;position:relative;border-radius:23px;background:linear-gradient(115deg,#1648b8 0%,#2167df 58%,#4c8df2 100%);color:#fff;box-shadow:0 12px 24px rgba(26,86,219,.20);}
-  .welcome-copy{position:relative;z-index:1;min-width:0}.welcome-kicker{font-size:9px;font-weight:800;letter-spacing:1.5px;opacity:.78}.welcome-copy h2{font-size:19px;line-height:1.25;margin:5px 0 4px;font-weight:800}.welcome-copy p{font-size:11.5px;line-height:1.45;margin:0;color:rgba(255,255,255,.84);max-width:290px}
-  .welcome-art{width:78px;height:78px;flex:0 0 78px;border-radius:24px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.22);display:grid;place-items:center;position:relative;transform:rotate(-7deg)}
-  .welcome-art span{font-size:51px;font-weight:300;line-height:1;color:#fff;transform:rotate(-7deg)}.welcome-art i,.welcome-art b{position:absolute;display:block;border-radius:50%;background:#a8d4ff;opacity:.8}.welcome-art i{width:9px;height:9px;top:8px;right:9px}.welcome-art b{width:6px;height:6px;bottom:10px;left:10px;background:#ffda78}
-  .search-box{max-width:620px}.search-input-wrap{border:1px solid #c8d7f3;border-radius:17px;box-shadow:0 0 0 3px rgba(26,86,219,.08),0 5px 16px rgba(22,53,105,.05);min-height:58px}.search-input-wrap:focus-within{box-shadow:0 0 0 4px rgba(26,86,219,.15),0 7px 18px rgba(22,53,105,.08)}
-  input#q{text-align:start;padding-top:17px;padding-bottom:17px;font-size:15px}.search-input-icon{left:16px}.folder-filter-select{border-inline-start:1px solid #e1e8f5;min-height:56px;background-color:transparent;}
-  button#searchBtn{margin-top:12px;min-height:54px;border-radius:17px;font-size:16px;box-shadow:0 9px 20px rgba(26,86,219,.22)}
-  .recent-searches{max-width:620px;justify-content:flex-start;margin-top:13px;gap:7px}.recent-searches-label{font-weight:650;color:#7c879b}.recent-chip-wrap{background:#f1f5ff;border-color:#dce5f5}.recent-chip{color:#31558f}
-  .header-tools-row{max-width:620px;margin:20px auto 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;}
-  .header-tools-row>.tool-btn,.header-tools-row>.advanced-search{min-width:0;}
-  .header-tools-row>.tool-btn,.header-tools-row .advanced-search>.tool-btn{width:100%;min-height:74px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:9px 5px;border:1px solid #e1e8f4;border-radius:17px;background:#fff;color:#28436e;font-size:11px;font-weight:750;box-shadow:0 4px 12px rgba(22,53,105,.045);}
-  .header-tools-row>.tool-btn::before,.header-tools-row .advanced-search>.tool-btn::before{font-size:22px;line-height:1.1}
-  #importantInstructionsBtn::before{content:'📘'}#offlineSheetBtn::before{content:'📑'}#advancedSearchBtn::before{content:'🧰'}
-  .header-tools-row .advanced-search{position:relative}.header-tools-row .advanced-menu{top:calc(100% + 8px);bottom:auto;left:50%;transform:translateX(-50%);z-index:90}
-  .content{max-width:680px;padding:24px 16px 60px;}
-  .home-tabs{justify-content:flex-start;gap:10px;margin:0 0 16px;}
-  .home-tab{flex:1;min-height:46px;border-radius:15px;background:#fff;border-color:#e1e8f4;color:#65738b;font-weight:700;box-shadow:0 3px 10px rgba(22,53,105,.035)}
-  .home-tab.active{background:linear-gradient(135deg,#1a56db,#1745ae);color:white;}
-  .status{margin-top:14px;background:rgba(255,255,255,.58);border:1px solid rgba(207,219,239,.7);font-size:13px;}
-  .result-item{border-radius:17px;border-color:#e0e7f2;padding:13px 14px;box-shadow:0 4px 13px rgba(22,53,105,.045)}
-  .bottom-nav{margin-top:16px;border:1px solid #e0e8f5;border-radius:19px;background:#fff!important;box-shadow:0 8px 22px rgba(22,53,105,.07);padding:9px 4px;}
-  .bottom-nav .tool-btn,.bottom-nav .home-tab{color:#425a83;font-weight:700;}
-  html.dark body{background:linear-gradient(180deg,#0d1728,#101827 60%,#0d1421)}
-  html.dark .header.sticky-top{background:linear-gradient(180deg,#111d32,#15233b);border-color:#263a5c;}
-  html.dark .title{color:#f3f7ff}html.dark .brand-title-wrap .powered{color:#a8bad8}
-  html.dark .home-welcome{background:linear-gradient(115deg,#102f72,#174a9f 58%,#2867ba);}
-  html.dark .search-input-wrap{background:#1b2940;border-color:#3d5c8d}html.dark .folder-filter-select{border-color:#354968}
-  html.dark .recent-chip-wrap{background:#1b2b45;border-color:#344b70}html.dark .recent-chip{color:#d7e5ff}
-  html.dark .header-tools-row>.tool-btn,html.dark .header-tools-row .advanced-search>.tool-btn,html.dark .home-tab{background:#192840;border-color:#2c4265;color:#d8e5fb}
-  html.dark .home-tab.active{background:linear-gradient(135deg,#397de0,#2256ae);color:white}
-  html.dark .bottom-nav{background:#142139!important;border-color:#2a3e5f;box-shadow:0 8px 22px rgba(0,0,0,.24)}html.dark .bottom-nav .tool-btn,html.dark .bottom-nav .home-tab{color:#c7d8f3}
-  html.dark .status{background:#17243a;border-color:#2b3e5e}
-  @media(max-width:420px){.header.sticky-top{padding:18px 13px 15px}.home-welcome{min-height:100px;padding:15px 16px;border-radius:19px}.welcome-copy h2{font-size:17px}.welcome-art{width:66px;height:66px;flex-basis:66px}.welcome-art span{font-size:43px}.header-tools-row{gap:7px;margin-top:17px}.header-tools-row>.tool-btn,.header-tools-row .advanced-search>.tool-btn{min-height:70px;font-size:10px}.content{padding:19px 13px 48px}.home-tab{padding:8px 9px;font-size:12px}}
-  @media(prefers-reduced-motion:reduce){.home-welcome,.result-item,.header-tools-row .tool-btn{transition:none}}
-
-
-  /* Visual match to the approved JIG SEARCH concept */
-  .home-welcome{background:linear-gradient(120deg,#eaf3ff 0%,#dceaff 58%,#f2f7ff 100%);color:#173b78;box-shadow:none;border:1px solid #d7e5fb;min-height:116px;border-radius:22px;}
-  .welcome-copy h2{font-size:21px;color:#163b78}.welcome-copy p{color:#49658f;font-size:13px}.welcome-kicker{color:#5273a6;letter-spacing:1px}
-  .welcome-art{background:rgba(255,255,255,.45);border:1px solid rgba(80,130,205,.18);transform:none}.welcome-art svg{width:78%;height:auto}.welcome-art span{display:none}
-  .quick-tools-grid{max-width:620px;margin:18px auto 2px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
-  .quick-tool-card{min-width:0;min-height:94px;border:1px solid #dce7f7!important;border-radius:18px!important;background:#fff!important;color:#183b70!important;box-shadow:0 4px 14px rgba(22,53,105,.055)!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:7px!important;padding:12px 8px!important;font-family:inherit!important;font-size:12px!important;font-weight:750!important;white-space:normal!important;}
-  .quick-tool-icon{width:39px;height:39px;border-radius:12px;display:grid;place-items:center;background:#edf3ff;color:#1760d6;font-size:25px;line-height:1}
-  .quick-tool-label{font-size:12px;text-align:center;line-height:1.25}
-  #quickToolsGrid #scanBtn{background:linear-gradient(180deg,#f5efff,#fff)!important}#quickToolsGrid #scanBtn .quick-tool-icon{background:#eee3ff;color:#7b3fe4}
-  #quickToolsGrid #ocrBtn{background:linear-gradient(180deg,#eafaf5,#fff)!important}#quickToolsGrid #ocrBtn .quick-tool-icon{background:#d8f7ec;color:#009d70}
-  #quickToolsGrid #offlineSheetBtn{background:linear-gradient(180deg,#fff5e8,#fff)!important}#quickToolsGrid #offlineSheetBtn .quick-tool-icon{background:#ffedcf;color:#ed8a16}
-  #quickToolsGrid #importantLinksBtn{background:linear-gradient(180deg,#edf4ff,#fff)!important}#quickToolsGrid #importantLinksBtn .quick-tool-icon{background:#dceaff;color:#1760d6}
-  .bottom-nav{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px;margin:18px auto 0!important;padding:9px 5px!important;border-radius:22px!important;background:#fff!important;border:1px solid #e0e8f5!important;box-shadow:0 8px 22px rgba(22,53,105,.07)!important;}
-  .bottom-nav>.tool-btn,.bottom-nav>.advanced-search{min-width:0!important;display:flex!important;justify-content:center!important;align-items:center!important;}
-  .bottom-nav .tool-btn,.bottom-nav .advanced-search>.tool-btn{width:100%!important;min-height:58px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;padding:5px 2px!important;border:0!important;background:transparent!important;box-shadow:none!important;color:#435a80!important;font-size:11px!important;font-weight:700!important;}
-  .bottom-nav .nav-icon{font-size:22px;line-height:1}.bottom-nav .nav-label{font-size:10px;white-space:normal;text-align:center;line-height:1.15}
-  .content{padding-top:18px!important}
-  html.dark .home-welcome{background:linear-gradient(120deg,#102d60,#173d7c 60%,#1c3153);border-color:#294a7b;color:#f1f6ff}
-  html.dark .welcome-copy h2,html.dark .welcome-copy p,html.dark .welcome-kicker{color:#f1f6ff}
-  html.dark .quick-tool-card{background:#192840!important;border-color:#2c4265!important;color:#e1ebfc!important}
-  html.dark .quick-tool-icon{background:#263b5c;color:#a9c8ff}
-  html.dark .bottom-nav{background:#142139!important;border-color:#2a3e5f!important}
-  html.dark .bottom-nav .tool-btn,html.dark .bottom-nav .advanced-search>.tool-btn{color:#d9e7ff!important}
-  @media(max-width:420px){.quick-tools-grid{gap:8px;margin-top:15px}.quick-tool-card{min-height:88px}.quick-tool-label{font-size:11px}.bottom-nav .nav-label{font-size:9px}}
-
-/* === JIG SEARCH approved reference layout (mobile-first) ===
-   Keep original controls and IDs so all existing search/OCR/Drive logic remains intact. */
-:root{--blue:#1765ed;--blue-dark:#1046bd;--bg:#edf2fb;--card:#fff;--text:#14264b;--muted:#71809a;--border:#dce5f4}
-body{background:#edf2fb!important;align-items:stretch!important;padding-bottom:76px!important}
-.header.sticky-top{width:100%;max-width:760px;margin:0 auto;padding:18px 18px 18px!important;background:#f9fbff!important;border:0!important;border-radius:0 0 30px 30px!important;box-shadow:0 14px 34px rgba(26,58,112,.08)!important;position:relative!important;overflow:visible}
-.brand{max-width:620px;margin:0 auto 18px!important;gap:12px!important}
-.brand-icon{width:62px!important;height:62px!important;border-radius:22px!important;background:linear-gradient(145deg,#0879ff,#1550cf)!important;box-shadow:0 9px 22px rgba(23,101,237,.28)!important}
-.brand-icon svg{width:39px!important;height:39px!important}
-.title{font-size:clamp(23px,6vw,32px)!important;color:#111d39!important;letter-spacing:-.4px!important}
-.brand-title-wrap .powered{font-size:12px!important;color:#64748b!important}
-.header-corner-btn{min-width:48px!important;min-height:48px!important;border-radius:16px!important;background:#fff!important}
-.home-welcome{max-width:620px!important;min-height:150px!important;margin:0 auto 16px!important;padding:22px 22px!important;border-radius:26px!important;background:linear-gradient(115deg,#e8f2ff 0%,#dceaff 58%,#f3f7ff 100%)!important;border:1px solid #d6e5fc!important;color:#173b78!important;box-shadow:none!important}
-.welcome-copy{max-width:75%}.welcome-kicker{font-size:11px!important;letter-spacing:1.5px!important;color:#7189b0!important}.welcome-copy h2{font-size:clamp(20px,5vw,27px)!important;color:#173b78!important;margin:8px 0!important}.welcome-copy p{font-size:14px!important;line-height:1.5!important;color:#52698e!important;max-width:360px!important}
-.welcome-art{width:104px!important;height:104px!important;flex-basis:104px!important;border-radius:25px!important;background:rgba(255,255,255,.56)!important;border:1px solid #e0eafa!important;transform:none!important}.welcome-art svg{width:90%!important}.welcome-art i{width:11px!important;height:11px!important}.welcome-art b{width:8px!important;height:8px!important}
-.search-box{max-width:620px!important;display:block!important;margin:0 auto!important}
-.search-input-wrap{min-height:66px!important;border-radius:24px!important;border:1px solid #cbdaf3!important;background:#fff!important;box-shadow:0 0 0 4px rgba(35,103,225,.08),0 5px 15px rgba(20,50,100,.04)!important;padding-inline:8px!important}
-.search-input-inner{min-height:64px!important;order:2!important}.search-input-icon{left:15px!important;width:22px!important;height:22px!important}.search-input-inner input{font-size:16px!important;padding:15px 42px 15px 48px!important}
-.folder-filter-wrap{display:flex!important;order:1!important;flex:0 0 112px!important;border-inline-end:1px solid #e0e7f2!important;border-inline-start:0!important}
-.folder-filter-select{display:block!important;width:100%!important;min-height:60px!important;border:0!important;background-color:transparent!important;text-align:center!important;font-size:14px!important;color:#34425e!important}
-#searchBtn{display:none!important}
-#searchBtn.ref-search-button{display:grid!important;position:absolute!important;right:8px!important;top:7px!important;width:50px!important;height:50px!important;min-height:50px!important;margin:0!important;padding:0!important;border:0!important;border-radius:17px!important;background:linear-gradient(145deg,#0879ff,#1550cf)!important;color:transparent!important;font-size:0!important;box-shadow:0 6px 14px rgba(23,101,237,.24)!important;z-index:5}
-#searchBtn.ref-search-button:after{content:'⌕';font-size:38px;line-height:1;color:white;position:absolute;inset:0;display:grid;place-items:center}
-.search-input-wrap{position:relative!important;padding-right:58px!important}
-.recent-searches{max-width:620px!important;justify-content:flex-start!important;margin:14px auto 0!important;gap:8px!important}
-.recent-searches-label{font-size:13px!important;color:#6d7c96!important}.recent-chip-wrap{border-radius:22px!important;background:#f1f5ff!important;border:1px solid #e0e8f7!important;padding:7px 12px!important}.recent-chip{font-size:13px!important;color:#3c5c91!important}
-#headerToolsRow{display:none!important}
-.quick-tools-grid{max-width:620px!important;margin:22px auto 10px!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
-.quick-tool-card{min-height:126px!important;border-radius:23px!important;padding:14px 10px!important;gap:10px!important;font-size:14px!important;background:#fff!important;border:1px solid #dce6f5!important;box-shadow:0 5px 16px rgba(25,55,105,.055)!important;color:#18345f!important}
-.quick-tool-icon{width:48px!important;height:48px!important;border-radius:14px!important;font-size:27px!important}
-.quick-tool-label{font-size:14px!important;line-height:1.3!important;font-weight:750!important}
-#quickToolsGrid #scanBtn{background:linear-gradient(160deg,#f6f0ff,#fff)!important}#quickToolsGrid #ocrBtn{background:linear-gradient(160deg,#eafaf5,#fff)!important}#quickToolsGrid #offlineSheetBtn{background:linear-gradient(160deg,#fff4e7,#fff)!important}#quickToolsGrid #importantLinksBtn{background:linear-gradient(160deg,#eaf2ff,#fff)!important}
-#quickToolsGrid #scanBtn .quick-tool-icon{background:#8749f4!important;color:#fff!important}#quickToolsGrid #ocrBtn .quick-tool-icon{background:#0dbb8b!important;color:#fff!important}#quickToolsGrid #offlineSheetBtn .quick-tool-icon{background:#ff8a22!important;color:#fff!important}#quickToolsGrid #importantLinksBtn .quick-tool-icon{background:#176cf0!important;color:#fff!important}
-.bottom-nav{position:fixed!important;left:50%!important;bottom:0!important;transform:translateX(-50%)!important;z-index:1000!important;width:100%!important;max-width:760px!important;margin:0!important;padding:9px 8px calc(9px + env(safe-area-inset-bottom))!important;border:1px solid #dce5f3!important;border-bottom:0!important;border-radius:25px 25px 0 0!important;background:rgba(255,255,255,.97)!important;box-shadow:0 -5px 22px rgba(24,54,103,.08)!important;backdrop-filter:blur(14px)!important}
-.bottom-nav .tool-btn,.bottom-nav .advanced-search>.tool-btn{min-height:62px!important;color:#536381!important}.bottom-nav .nav-icon{font-size:24px!important}.bottom-nav .nav-label{font-size:11px!important;color:#536381!important}
-.content{width:100%!important;max-width:760px!important;margin:0 auto!important;padding:22px 18px 90px!important}
-#homeTabs{display:none!important}.status{border-radius:18px!important;background:#fff!important;border-color:#dfe7f4!important;color:#63738d!important}
-.result-item{border-radius:20px!important;background:#fff!important;border:1px solid #e1e8f3!important;box-shadow:0 5px 15px rgba(20,50,100,.045)!important;margin-bottom:12px!important}
-html.dark body{background:#091326!important}html.dark .header.sticky-top{background:#101a2d!important;box-shadow:0 14px 34px rgba(0,0,0,.22)!important}html.dark .title{color:#f4f7ff!important}html.dark .brand-title-wrap .powered{color:#aab9d2!important}html.dark .header-corner-btn{background:#1a2942!important;color:#eef4ff!important}html.dark .home-welcome{background:linear-gradient(115deg,#102b58,#142f61 60%,#192b4d)!important;border-color:#294879!important}html.dark .welcome-copy h2,html.dark .welcome-copy p,html.dark .welcome-kicker{color:#edf4ff!important}html.dark .search-input-wrap{background:#1a2740!important;border-color:#405b88!important}html.dark .folder-filter-select{color:#e4edff!important}html.dark .recent-chip-wrap{background:#1b2b45!important;border-color:#344b70!important}html.dark .recent-chip{color:#d7e5ff!important}html.dark .quick-tool-card{background:#182740!important;color:#edf4ff!important;border-color:#2d4367!important}html.dark .bottom-nav{background:rgba(15,27,47,.97)!important;border-color:#2c4265!important}html.dark .bottom-nav .nav-label,html.dark .bottom-nav .tool-btn{color:#d5e4ff!important}html.dark .result-item,html.dark .status{background:#17243a!important;border-color:#2b3e5e!important;color:#eaf1ff!important}
-@media(max-width:420px){.header.sticky-top{padding:17px 16px 18px!important}.brand{gap:8px!important}.brand-icon{width:58px!important;height:58px!important}.title{font-size:25px!important}.brand-title-wrap .powered{font-size:11px!important}.home-welcome{min-height:142px!important;padding:18px 17px!important}.welcome-art{width:88px!important;height:88px!important;flex-basis:88px!important}.welcome-copy h2{font-size:20px!important}.welcome-copy p{font-size:12px!important}.folder-filter-wrap{flex-basis:90px!important}.search-input-wrap{min-height:62px!important}.search-input-inner{min-height:60px!important}.folder-filter-select{min-height:58px!important}.quick-tools-grid{gap:10px!important;margin-top:20px!important}.quick-tool-card{min-height:116px!important}.quick-tool-label{font-size:12px!important}.content{padding:20px 16px 88px!important}}
+  @media(max-width:420px){.os-filter{font-size:11px;padding:9px 2px}.osv-bottom-controls{bottom:calc(8px + env(safe-area-inset-bottom));}}
 
 </style>
 </head>
@@ -1320,7 +1213,7 @@ html.dark body{background:#091326!important}html.dark .header.sticky-top{backgro
       <button type="button" id="langToggleBtn" class="header-corner-btn" aria-label="Switch language">AR</button>
       <div class="brand-center">
         <div class="brand-icon">
-          <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M10 5h18l9 9v13" stroke="white" stroke-width="3.5" stroke-linejoin="round"/><path d="M28 5v10h9M10 5v37h17" stroke="white" stroke-width="3.5" stroke-linejoin="round"/><path d="M15 20h13M15 26h9" stroke="white" stroke-width="2.8" stroke-linecap="round"/><circle cx="31" cy="31" r="8" stroke="white" stroke-width="3.5"/><path d="m37 37 6 6" stroke="white" stroke-width="3.5" stroke-linecap="round"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="10.5" cy="10.5" r="6.5" stroke="#fff" stroke-width="2"/><path d="M19 19L15 15" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
         </div>
         <div class="brand-title-wrap">
           <h1 class="title">JIG SEARCH</h1>
@@ -1329,10 +1222,6 @@ html.dark body{background:#091326!important}html.dark .header.sticky-top{backgro
       </div>
       <button type="button" id="themeToggleBtn" class="header-corner-btn" aria-label="Dark Mode">🌙</button>
     </div>
-    <section class="home-welcome" aria-label="Welcome">
-      <div class="welcome-copy"><span class="welcome-kicker">JIG SEARCH</span><h2 data-welcome-title>مرحباً بك 👋</h2><p data-welcome-subtitle>ابحث عن ملفاتك بسهولة وسرعة</p></div>
-      <div class="welcome-art drive-art" aria-hidden="true"><svg viewBox="0 0 100 86"><path fill="#00875A" d="M31 5h22L22 60H0z"/><path fill="#FFBA00" d="M53 5 84 60H62L31 5z"/><path fill="#2684FC" d="M22 60h62L73 80H11z"/><path fill="#00A3E0" d="M0 60h22l-11 20H0z"/><path fill="#00AC47" d="M73 80 84 60h16L89 80z"/></svg><i></i><b></b></div>
-    </section>
     <form id="searchForm" class="search-box" autocomplete="off">
       <div class="search-input-wrap">
         <div class="search-input-inner">
@@ -1364,7 +1253,6 @@ html.dark body{background:#091326!important}html.dark .header.sticky-top{backgro
       <button type="button" id="offlineSheetBtn" class="tool-btn help-btn"><span>Offline Sheet</span></button>
     </div>
     <div id="recentSearches" class="recent-searches" style="display:none;"></div>
-    <div id="quickToolsGrid" class="quick-tools-grid" aria-label="Quick tools"></div>
     <nav id="bottomNav" class="bottom-nav" aria-label="Quick navigation"></nav>
   </div>
 
@@ -1474,23 +1362,38 @@ html.dark body{background:#091326!important}html.dark .header.sticky-top{backgro
   </div>
 
   <div id="osViewer">
-    <div class="osv-bar">
+    <div class="osv-searchbar">
       <button id="osvClose" aria-label="Close">✕</button>
       <input id="osvQ" type="search" placeholder="Search in file…" autocomplete="off" enterkeyhint="search">
       <span id="osvCount" class="osv-count"></span>
     </div>
     <div id="osvTitle" class="osv-title"></div>
     <div id="osvScroll"><div id="osvPages"></div></div>
+    <div class="osv-bottom-controls">
+      <button id="osvPrev" aria-label="Previous">▲</button>
+      <button id="osvNext" aria-label="Next">▼</button>
+      <span class="osv-control-spacer"></span>
+      <button id="osvZoomOut" aria-label="Zoom out">−</button>
+      <button id="osvZoomIn" aria-label="Zoom in">＋</button>
+    </div>
     <div id="osvMsg" class="osv-msg"></div>
-    <div class="osv-bottom"><button id="osvPrev" aria-label="Previous">▲</button><button id="osvNext" aria-label="Next">▼</button><button id="osvZoomOut" aria-label="Zoom out">−</button><button id="osvZoomIn" aria-label="Zoom in">＋</button></div>
   </div>
 
-  <div id="offlineSheetOverlay" role="dialog" aria-modal="true" aria-labelledby="offlineSheetTitle">
-    <div class="os-screen-head"><h2 id="offlineSheetTitle" class="os-screen-title">📑 Offline Sheet</h2><button id="offlineSheetClose" class="os-screen-close" aria-label="Close">✕</button></div>
-    <div class="os-search-wrap"><input id="osSearchInput" type="search" class="os-search-input" placeholder="Search inside available files…" autocomplete="off" enterkeyhint="search"></div>
-    <div class="os-filters" role="group" aria-label="Filter files"><button type="button" class="os-filter active" data-os-filter="all">All</button><button type="button" class="os-filter" data-os-filter="available">Available</button><button type="button" class="os-filter" data-os-filter="needs">Needs download</button></div>
-    <div id="osStatusLine" class="os-status-line" role="status" aria-live="polite"></div>
-    <div id="osList" class="os-list"></div>
+  <div id="offlineSheetOverlay" class="os-screen" style="display:none;">
+    <section class="os-screen-panel" role="dialog" aria-modal="true" aria-labelledby="offlineSheetTitle">
+      <header class="os-screen-header">
+        <h2 id="offlineSheetTitle">📑 Offline Sheet</h2>
+        <button id="offlineSheetClose" class="help-modal-close" aria-label="Close">✕</button>
+      </header>
+      <div class="os-search-wrap"><input id="osSearchInput" type="search" class="os-search-input" placeholder="Search inside available files…" autocomplete="off" enterkeyhint="search"></div>
+      <nav class="os-filters" aria-label="Offline file filters">
+        <button type="button" class="os-filter active" data-os-filter="all">All <span id="osCountAll">0</span></button>
+        <button type="button" class="os-filter" data-os-filter="available">Available <span id="osCountAvailable">0</span></button>
+        <button type="button" class="os-filter" data-os-filter="needed">Needs download <span id="osCountNeeded">0</span></button>
+      </nav>
+      <div id="osStatusLine" class="os-status-line" role="status" aria-live="polite"></div>
+      <div id="osList" class="os-list"></div>
+    </section>
   </div>
 
   <div id="uploadModalOverlay" class="camera-modal-overlay" style="display:none;">
@@ -1648,10 +1551,6 @@ html.dark body{background:#091326!important}html.dark .header.sticky-top{backgro
       linksModalTitle: '🔗 Links',
       offlineSheetBtn: 'Offline Sheet',
       offlineSheetTitle: '📑 Offline Sheet',
-      osFilterAll: 'All',
-      osFilterAvailable: 'Available',
-      osFilterNeeds: 'Needs download',
-      osAutoDownload: '⏳ Saving files for offline use in the background…',
       osAvailable: '✅ Available',
       osNeedsDownload: '⬇️ Needs download',
       osUpdating: '⏳ Updating',
@@ -1770,10 +1669,6 @@ html.dark body{background:#091326!important}html.dark .header.sticky-top{backgro
       linksModalTitle: '🔗 Links',
       offlineSheetBtn: 'Offline Sheet',
       offlineSheetTitle: '📑 Offline Sheet',
-      osFilterAll: 'الكل',
-      osFilterAvailable: 'متاح',
-      osFilterNeeds: 'يحتاج تحميل',
-      osAutoDownload: '⏳ جاري حفظ الملفات للاستخدام بدون إنترنت في الخلفية…',
       osAvailable: '✅ متاح',
       osNeedsDownload: '⬇️ يحتاج للتحميل',
       osUpdating: '⏳ جاري التحديث',
@@ -1884,10 +1779,6 @@ html.dark body{background:#091326!important}html.dark .header.sticky-top{backgro
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
     langToggleBtn.textContent = lang === 'ar' ? 'EN' : 'AR';
-    const welcomeTitle = document.querySelector('[data-welcome-title]');
-    const welcomeSubtitle = document.querySelector('[data-welcome-subtitle]');
-    if(welcomeTitle) welcomeTitle.textContent = lang === 'ar' ? 'اعثر على ملفات الجيج أسرع' : 'Find your jig files faster';
-    if(welcomeSubtitle) welcomeSubtitle.textContent = lang === 'ar' ? 'ابحث عن ملفاتك واستعرضها وافتحها من مكان واحد.' : 'Search, preview and access your files in one place.';
     langToggleBtn.setAttribute('aria-label', t('langToggleAria'));
     themeToggleBtn.setAttribute('aria-label', t(document.documentElement.classList.contains('dark') ? 'lightMode' : 'darkMode'));
 
@@ -3823,63 +3714,44 @@ html.dark body{background:#091326!important}html.dark .header.sticky-top{backgro
     });
   }
 
-  // ترتيب الواجهة: أدوات سريعة في شبكة 2×2، وتنقل سفلي للأقسام الرئيسية.
+  // نقل الاختصارات إلى شريط سفلي واحد مع بقاء عناصر التحكم الأصلية ووظائفها.
   (function setupBottomNavigation(){
     const nav = document.getElementById('bottomNav');
-    const quick = document.getElementById('quickToolsGrid');
     const advanced = document.querySelector('.advanced-search');
     const instructions = document.getElementById('importantInstructionsBtn');
     const recent = document.querySelector('#homeTabs [data-tab="recent"]');
     const favorites = document.querySelector('#homeTabs [data-tab="favorites"]');
-    const offline = document.getElementById('offlineSheetBtn');
-    const scan = document.getElementById('scanBtn');
-    const ocr = document.getElementById('ocrBtn');
-    const links = document.getElementById('importantLinksBtn');
-    if(!nav || !quick || !advanced || !instructions || !recent || !favorites) return;
+    if(!nav || !advanced || !instructions || !recent || !favorites) return;
     function decorate(btn, icon, label){
       btn.innerHTML = '<span class="nav-icon" aria-hidden="true">'+icon+'</span><span class="nav-label">'+label+'</span>';
     }
+    decorate(document.getElementById('advancedSearchBtn'),'🛠️','TOOLS');
+    instructions.innerHTML = '<img class="nav-icon instructions-nav-icon" src="instructions-icon.png" alt=""><span class="nav-label">Instructions</span>'; 
     decorate(recent,'🕘','Recent Files');
     decorate(favorites,'⭐','Favorites');
-    decorate(instructions,'📘','Instructions');
-    decorate(document.getElementById('advancedSearchBtn'),'🧰','TOOLS');
-    // نقل عناصر الوظائف الأصلية نفسها، وليس إنشاء أزرار شكلية بديلة.
-    [[scan,'▦','Scan Barcode / QR'],[ocr,'▣','Scan Number (OCR)'],[offline,'☁','Offline Sheet'],[links,'★','Important Links']].forEach(([btn,icon,label])=>{
-      if(!btn) return;
-      btn.classList.add('quick-tool-card');
-      btn.innerHTML='<span class="quick-tool-icon" aria-hidden="true">'+icon+'</span><span class="quick-tool-label">'+label+'</span>';
-      quick.appendChild(btn);
-    });
-    // عناصر التنقل السفلية: الرئيسية، المفضلة، الأخيرة، الأدوات.
-    const home = document.createElement('button');
-    home.type = 'button'; home.className = 'tool-btn';
-    home.innerHTML = '<span class="nav-icon" aria-hidden="true">⌂</span><span class="nav-label">Home</span>';
-    home.addEventListener('click', () => { window.scrollTo({top:0,behavior:'smooth'}); });
-    decorate(recent,'◷','Recent');
-    decorate(favorites,'★','Favorites');
-    decorate(instructions,'▣','Instructions');
-    decorate(document.getElementById('advancedSearchBtn'),'▦','Tools');
-    nav.append(home, favorites, recent, advanced);
-    // Put the existing search action inside the search field, as in the reference.
-    const searchButton = document.getElementById('searchBtn');
-    const searchWrap = document.querySelector('.search-input-wrap');
-    const folderWrap = document.getElementById('folderFilterWrap');
-    if(folderWrap) folderWrap.style.display = 'flex';
-    if(searchButton && searchWrap){ searchButton.classList.add('ref-search-button'); searchWrap.appendChild(searchButton); }
+    const offlineBtn = document.getElementById('offlineSheetBtn');
+    if(offlineBtn) decorate(offlineBtn,'📑','Offline Sheet');
+    nav.append(recent, favorites, instructions);
+    if(offlineBtn) nav.append(offlineBtn);
+    nav.append(advanced);
     const headerTools = document.getElementById('headerToolsRow');
     if(headerTools) headerTools.style.display='none';
     const tabs = document.getElementById('homeTabs');
     if(tabs) tabs.style.display='none';
+    // Update labels when the language changes, without changing the existing event handlers.
     const updateLabels = () => {
       const labels = [
         [recent, (typeof t==='function' ? t('tabRecent') : 'Recent Files')],
         [favorites, (typeof t==='function' ? t('tabFavorites') : 'Favorites')],
         [instructions, (typeof t==='function' ? t('importantInstructionsBtn') : 'Instructions')],
-        [offline, (typeof t==='function' ? t('offlineSheetBtn') : 'Offline Sheet')]
+        [document.getElementById('offlineSheetBtn'), (typeof t==='function' ? t('offlineSheetBtn') : 'Offline Sheet')],
+        [document.getElementById('advancedSearchBtn'), (typeof t==='function' ? t('advancedSearchBtn') : 'TOOLS')]
       ];
-      labels.forEach(([btn,label])=>{const node=btn && btn.querySelector('.nav-label,.quick-tool-label'); if(node && label) node.textContent=String(label).replace(/^[^A-Za-z؀-ۿ]+/,'');});
+      labels.forEach(([btn,label])=>{const node=btn && btn.querySelector('.nav-label'); if(node && label) node.textContent=String(label).replace(/^[^A-Za-z؀-ۿ]+/,'');});
     };
     updateLabels();
+    document.getElementById('advancedSearchBtn').addEventListener('click',()=>{});
+    document.querySelectorAll('#advancedSearchMenu .advanced-menu-item').forEach(item=>item.addEventListener('click',()=>setTimeout(()=>{const menu=document.getElementById('advancedSearchMenu'); if(menu) menu.style.display='none';},0)));
   })();
 
   // ===== قايمة TOOLS المنسدلة =====
@@ -4255,7 +4127,7 @@ html.dark body{background:#091326!important}html.dark .header.sticky-top{backgro
   var OS_CACHE_NAME = 'offlinesheet-v1'; // اسم مقصود: مايبدأش بـ jigsearch- عشان Deep Refresh مايمسحوش
   var OS_LIST_KEY = 'jigsearch_offline_sheet_list_v1';
   var OS_META_KEY = 'jigsearch_offline_sheet_meta_v1';
-  var osState = { files: loadJSON(OS_LIST_KEY, {files: []}).files || [], syncing: false, busy: {}, error: false, loaded: false, filter: 'all', prefetching: false };
+  var osState = { files: loadJSON(OS_LIST_KEY, {files: []}).files || [], syncing: false, busy: {}, error: false, loaded: false, filter: 'all' };
 
   function osUrl(id){ return getFileContentUrl(id); }
 
@@ -4303,23 +4175,6 @@ html.dark body{background:#091326!important}html.dark .header.sticky-top{backgro
     }
   }
 
-  async function osPrefetchAll(files){
-    if(osState.prefetching || navigator.onLine === false || !('caches' in window)) return;
-    osState.prefetching = true;
-    try{
-      for(const f of files){
-        if(navigator.onLine === false) break;
-        if(isNativeGoogleType(f.type)) continue;
-        const meta = loadJSON(OS_META_KEY, {});
-        if(meta[f.id] && meta[f.id].modifiedTime === f.modifiedTime){
-          const cache = await caches.open(OS_CACHE_NAME);
-          if(await cache.match(osUrl(f.id))) continue;
-        }
-        await osCacheFile(f);
-      }
-    }finally{ osState.prefetching = false; osRender(); }
-  }
-
   async function osSync(){
     if(osState.syncing || navigator.onLine === false) return;
     osState.syncing = true; osRender();
@@ -4337,9 +4192,13 @@ html.dark body{background:#091326!important}html.dark .header.sticky-top{backgro
       }
       saveJSON(OS_META_KEY, meta);
       osRender();
-      // أول اتصال (وأي اتصال لاحق): حفظ كل الملفات القابلة للتنزيل بصمت في الخلفية.
-      // ملفات Google الأصلية تظل Online-only لأنها لا تُخزّن كملفات عادية.
-      await osPrefetchAll(files);
+      // أول اتصال: تحميل صامت لكل الملفات القابلة للتخزين. بعد ذلك ننزّل
+      // الملفات الجديدة أو التي تغيّر تاريخ تعديلها فقط.
+      const pending = files.filter(f => !isNativeGoogleType(f.type) &&
+        (!meta[f.id] || meta[f.id].modifiedTime !== f.modifiedTime));
+      for(let i = 0; i < pending.length; i += 3){
+        await Promise.all(pending.slice(i, i + 3).map(f => osCacheFile(f)));
+      }
     }catch(e){
       osState.error = true;
     }finally{
@@ -4743,9 +4602,20 @@ html.dark body{background:#091326!important}html.dark .header.sticky-top{backgro
     if(!listEl || !statusEl) return;
     const meta = loadJSON(OS_META_KEY, {});
     const sr = osState.search;
-    statusEl.textContent = (sr && sr.running) ? t('osSearching') : (osState.prefetching ? t('osAutoDownload') : (osState.syncing ? t('osSyncing') : (osState.error ? t('osShowingSaved') : '')));
+    statusEl.textContent = (sr && sr.running) ? t('osSearching') : (osState.syncing ? t('osSyncing') : (osState.error ? t('osShowingSaved') : ''));
     listEl.innerHTML = '';
     const searching = !!(sr && sr.q);
+    const savedMeta = meta;
+    const eligible = osState.files.filter(f => !isNativeGoogleType(f.type));
+    const availableCount = eligible.filter(f => !!savedMeta[f.id]).length;
+    const neededCount = eligible.length - availableCount;
+    const countAll = document.getElementById('osCountAll');
+    const countAvailable = document.getElementById('osCountAvailable');
+    const countNeeded = document.getElementById('osCountNeeded');
+    if(countAll) countAll.textContent = String(osState.files.length);
+    if(countAvailable) countAvailable.textContent = String(availableCount);
+    if(countNeeded) countNeeded.textContent = String(neededCount);
+    document.querySelectorAll('[data-os-filter]').forEach(b => b.classList.toggle('active', b.dataset.osFilter === osState.filter));
     let items; // [{f, sub}]
     if(searching){
       items = (sr.results || []).map(r => ({ f: r.f, sub: r.pages && r.pages.length ? t('osPagesLbl') + r.pages.slice(0, 12).join(', ') + (r.pages.length > 12 ? '…' : '') : '' }));
@@ -4769,12 +4639,15 @@ html.dark body{background:#091326!important}html.dark .header.sticky-top{backgro
         .sort((a, b) => ((a.path || '') + '\u0000' + a.name).localeCompare((b.path || '') + '\u0000' + b.name, undefined, { numeric: true, sensitivity: 'base' }))
         .map(f => ({ f, sub: f.path || '' }));
     }
-    const metaForFilter = loadJSON(OS_META_KEY, {});
     items = items.filter(({f}) => {
-      const available = !!metaForFilter[f.id] && !isNativeGoogleType(f.type);
-      return osState.filter === 'available' ? available : osState.filter === 'needs' ? !available : true;
+      if(osState.filter === 'available') return !!meta[f.id];
+      if(osState.filter === 'needed') return !isNativeGoogleType(f.type) && !meta[f.id];
+      return true;
     });
-    if(!items.length){ const d = document.createElement('div'); d.className = 'os-empty'; d.textContent = t('osNoMatch'); listEl.appendChild(d); return; }
+    if(!items.length){
+      const d = document.createElement('div'); d.className = 'os-empty';
+      d.textContent = t('osEmpty'); listEl.appendChild(d); return;
+    }
     items.forEach(({ f, sub }) => {
       const row = document.createElement('button');
       row.type = 'button';
@@ -4847,12 +4720,12 @@ html.dark body{background:#091326!important}html.dark .header.sticky-top{backgro
     if(btn) setNavText(btn, t('offlineSheetBtn'));
     const si = document.getElementById('osSearchInput');
     if(si) si.setAttribute('placeholder', t('osSearchPh'));
-    document.querySelectorAll('[data-os-filter]').forEach(b => { const k = b.dataset.osFilter; b.textContent = t(k === 'all' ? 'osFilterAll' : k === 'available' ? 'osFilterAvailable' : 'osFilterNeeds'); b.classList.toggle('active', osState.filter === k); });
     osRender();
   }
   function osOpenModal(){
     const ov = document.getElementById('offlineSheetOverlay');
     ov.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
     osApplyLang();
     osSync();
     if(navigator.onLine !== false && 'caches' in window) osLoadPdfJs().catch(() => {});
@@ -4860,6 +4733,7 @@ html.dark body{background:#091326!important}html.dark .header.sticky-top{backgro
   function osCloseModal(){
     const ov = document.getElementById('offlineSheetOverlay');
     if(ov && ov.style.display !== 'none') ov.style.display = 'none';
+    document.body.style.overflow = ''; 
   }
   (function osInit(){
     const btn = document.getElementById('offlineSheetBtn');
@@ -4868,7 +4742,7 @@ html.dark body{background:#091326!important}html.dark .header.sticky-top{backgro
     if(!btn || !ov || !close) return;
     btn.addEventListener('click', () => { closeAdvancedMenu(); osOpenModal(); });
     close.addEventListener('click', osCloseModal);
-    document.querySelectorAll('[data-os-filter]').forEach(b => b.addEventListener('click', () => { osState.filter = b.dataset.osFilter; osApplyLang(); }));
+    document.querySelectorAll('[data-os-filter]').forEach(b => b.addEventListener('click', () => { osState.filter = b.dataset.osFilter; osRender(); }));
     const si = document.getElementById('osSearchInput');
     if(si){
       let tm = null;
@@ -4879,9 +4753,9 @@ html.dark body{background:#091326!important}html.dark .header.sticky-top{backgro
     ov.addEventListener('click', (e) => { if(e.target === ov) osCloseModal(); });
     window.addEventListener('keydown', e => { if(e.key === 'Escape' && ov.style.display !== 'none') osCloseModal(); });
     // تحديث تلقائي مع أول اتصال: عند فتح الصفحة، وعند رجوع النت - بس لو فيه ملفات محفوظة فعلًا
-    const syncWhenOnline = () => { if(navigator.onLine !== false) osSync(); };
-    window.addEventListener('online', syncWhenOnline);
-    setTimeout(syncWhenOnline, 1200);
+    const syncIfStored = () => { if(navigator.onLine !== false) osSync(); };
+    window.addEventListener('online', syncIfStored);
+    setTimeout(syncIfStored, 4000);
   })();
 
   function closeLinksModal(){ linksModalOverlay.style.display = 'none'; }
