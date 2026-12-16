@@ -1245,6 +1245,31 @@
   @media(max-width:420px){.header.sticky-top{padding:18px 13px 15px}.home-welcome{min-height:100px;padding:15px 16px;border-radius:19px}.welcome-copy h2{font-size:17px}.welcome-art{width:66px;height:66px;flex-basis:66px}.welcome-art span{font-size:43px}.header-tools-row{gap:7px;margin-top:17px}.header-tools-row>.tool-btn,.header-tools-row .advanced-search>.tool-btn{min-height:70px;font-size:10px}.content{padding:19px 13px 48px}.home-tab{padding:8px 9px;font-size:12px}}
   @media(prefers-reduced-motion:reduce){.home-welcome,.result-item,.header-tools-row .tool-btn{transition:none}}
 
+
+  /* Visual match to the approved JIG SEARCH concept */
+  .home-welcome{background:linear-gradient(120deg,#eaf3ff 0%,#dceaff 58%,#f2f7ff 100%);color:#173b78;box-shadow:none;border:1px solid #d7e5fb;min-height:116px;border-radius:22px;}
+  .welcome-copy h2{font-size:21px;color:#163b78}.welcome-copy p{color:#49658f;font-size:13px}.welcome-kicker{color:#5273a6;letter-spacing:1px}
+  .welcome-art{background:rgba(255,255,255,.45);border:1px solid rgba(80,130,205,.18);transform:none}.welcome-art svg{width:78%;height:auto}.welcome-art span{display:none}
+  .quick-tools-grid{max-width:620px;margin:18px auto 2px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+  .quick-tool-card{min-width:0;min-height:94px;border:1px solid #dce7f7!important;border-radius:18px!important;background:#fff!important;color:#183b70!important;box-shadow:0 4px 14px rgba(22,53,105,.055)!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:7px!important;padding:12px 8px!important;font-family:inherit!important;font-size:12px!important;font-weight:750!important;white-space:normal!important;}
+  .quick-tool-icon{width:39px;height:39px;border-radius:12px;display:grid;place-items:center;background:#edf3ff;color:#1760d6;font-size:25px;line-height:1}
+  .quick-tool-label{font-size:12px;text-align:center;line-height:1.25}
+  #quickToolsGrid #scanBtn{background:linear-gradient(180deg,#f5efff,#fff)!important}#quickToolsGrid #scanBtn .quick-tool-icon{background:#eee3ff;color:#7b3fe4}
+  #quickToolsGrid #ocrBtn{background:linear-gradient(180deg,#eafaf5,#fff)!important}#quickToolsGrid #ocrBtn .quick-tool-icon{background:#d8f7ec;color:#009d70}
+  #quickToolsGrid #offlineSheetBtn{background:linear-gradient(180deg,#fff5e8,#fff)!important}#quickToolsGrid #offlineSheetBtn .quick-tool-icon{background:#ffedcf;color:#ed8a16}
+  #quickToolsGrid #importantLinksBtn{background:linear-gradient(180deg,#edf4ff,#fff)!important}#quickToolsGrid #importantLinksBtn .quick-tool-icon{background:#dceaff;color:#1760d6}
+  .bottom-nav{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px;margin:18px auto 0!important;padding:9px 5px!important;border-radius:22px!important;background:#fff!important;border:1px solid #e0e8f5!important;box-shadow:0 8px 22px rgba(22,53,105,.07)!important;}
+  .bottom-nav>.tool-btn,.bottom-nav>.advanced-search{min-width:0!important;display:flex!important;justify-content:center!important;align-items:center!important;}
+  .bottom-nav .tool-btn,.bottom-nav .advanced-search>.tool-btn{width:100%!important;min-height:58px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;padding:5px 2px!important;border:0!important;background:transparent!important;box-shadow:none!important;color:#435a80!important;font-size:11px!important;font-weight:700!important;}
+  .bottom-nav .nav-icon{font-size:22px;line-height:1}.bottom-nav .nav-label{font-size:10px;white-space:normal;text-align:center;line-height:1.15}
+  .content{padding-top:18px!important}
+  html.dark .home-welcome{background:linear-gradient(120deg,#102d60,#173d7c 60%,#1c3153);border-color:#294a7b;color:#f1f6ff}
+  html.dark .welcome-copy h2,html.dark .welcome-copy p,html.dark .welcome-kicker{color:#f1f6ff}
+  html.dark .quick-tool-card{background:#192840!important;border-color:#2c4265!important;color:#e1ebfc!important}
+  html.dark .quick-tool-icon{background:#263b5c;color:#a9c8ff}
+  html.dark .bottom-nav{background:#142139!important;border-color:#2a3e5f!important}
+  html.dark .bottom-nav .tool-btn,html.dark .bottom-nav .advanced-search>.tool-btn{color:#d9e7ff!important}
+  @media(max-width:420px){.quick-tools-grid{gap:8px;margin-top:15px}.quick-tool-card{min-height:88px}.quick-tool-label{font-size:11px}.bottom-nav .nav-label{font-size:9px}}
 </style>
 </head>
 <body>
@@ -1264,8 +1289,8 @@
       <button type="button" id="themeToggleBtn" class="header-corner-btn" aria-label="Dark Mode">🌙</button>
     </div>
     <section class="home-welcome" aria-label="Welcome">
-      <div class="welcome-copy"><span class="welcome-kicker">SMART FILE FINDER</span><h2 data-welcome-title>Find your jig files faster</h2><p data-welcome-subtitle>Search, preview and access your files in one place.</p></div>
-      <div class="welcome-art" aria-hidden="true"><span>⌕</span><i></i><b></b></div>
+      <div class="welcome-copy"><span class="welcome-kicker">JIG SEARCH</span><h2 data-welcome-title>مرحباً بك 👋</h2><p data-welcome-subtitle>ابحث عن ملفاتك بسهولة وسرعة</p></div>
+      <div class="welcome-art drive-art" aria-hidden="true"><svg viewBox="0 0 100 86"><path fill="#00875A" d="M31 5h22L22 60H0z"/><path fill="#FFBA00" d="M53 5 84 60H62L31 5z"/><path fill="#2684FC" d="M22 60h62L73 80H11z"/><path fill="#00A3E0" d="M0 60h22l-11 20H0z"/><path fill="#00AC47" d="M73 80 84 60h16L89 80z"/></svg><i></i><b></b></div>
     </section>
     <form id="searchForm" class="search-box" autocomplete="off">
       <div class="search-input-wrap">
@@ -1298,6 +1323,7 @@
       <button type="button" id="offlineSheetBtn" class="tool-btn help-btn"><span>Offline Sheet</span></button>
     </div>
     <div id="recentSearches" class="recent-searches" style="display:none;"></div>
+    <div id="quickToolsGrid" class="quick-tools-grid" aria-label="Quick tools"></div>
     <nav id="bottomNav" class="bottom-nav" aria-label="Quick navigation"></nav>
   </div>
 
@@ -3756,44 +3782,49 @@
     });
   }
 
-  // نقل الاختصارات إلى شريط سفلي واحد مع بقاء عناصر التحكم الأصلية ووظائفها.
+  // ترتيب الواجهة: أدوات سريعة في شبكة 2×2، وتنقل سفلي للأقسام الرئيسية.
   (function setupBottomNavigation(){
     const nav = document.getElementById('bottomNav');
+    const quick = document.getElementById('quickToolsGrid');
     const advanced = document.querySelector('.advanced-search');
     const instructions = document.getElementById('importantInstructionsBtn');
     const recent = document.querySelector('#homeTabs [data-tab="recent"]');
     const favorites = document.querySelector('#homeTabs [data-tab="favorites"]');
-    if(!nav || !advanced || !instructions || !recent || !favorites) return;
+    const offline = document.getElementById('offlineSheetBtn');
+    const scan = document.getElementById('scanBtn');
+    const ocr = document.getElementById('ocrBtn');
+    const links = document.getElementById('importantLinksBtn');
+    if(!nav || !quick || !advanced || !instructions || !recent || !favorites) return;
     function decorate(btn, icon, label){
       btn.innerHTML = '<span class="nav-icon" aria-hidden="true">'+icon+'</span><span class="nav-label">'+label+'</span>';
     }
-    decorate(document.getElementById('advancedSearchBtn'),'🛠️','TOOLS');
-    instructions.innerHTML = '<img class="nav-icon instructions-nav-icon" src="instructions-icon.png" alt=""><span class="nav-label">Instructions</span>'; 
     decorate(recent,'🕘','Recent Files');
     decorate(favorites,'⭐','Favorites');
-    const offlineBtn = document.getElementById('offlineSheetBtn');
-    if(offlineBtn) decorate(offlineBtn,'📑','Offline Sheet');
-    nav.append(recent, favorites, instructions);
-    if(offlineBtn) nav.append(offlineBtn);
-    nav.append(advanced);
+    decorate(instructions,'📘','Instructions');
+    decorate(document.getElementById('advancedSearchBtn'),'🧰','TOOLS');
+    // نقل عناصر الوظائف الأصلية نفسها، وليس إنشاء أزرار شكلية بديلة.
+    [[scan,'▦','Scan Barcode / QR'],[ocr,'▣','Scan Number (OCR)'],[offline,'☁','Offline Sheet'],[links,'★','Important Links']].forEach(([btn,icon,label])=>{
+      if(!btn) return;
+      btn.classList.add('quick-tool-card');
+      btn.innerHTML='<span class="quick-tool-icon" aria-hidden="true">'+icon+'</span><span class="quick-tool-label">'+label+'</span>';
+      quick.appendChild(btn);
+    });
+    // عناصر المفضلة والحديثة والتعليمات والأدوات في شريط التنقل السفلي.
+    nav.append(recent, favorites, instructions, advanced);
     const headerTools = document.getElementById('headerToolsRow');
     if(headerTools) headerTools.style.display='none';
     const tabs = document.getElementById('homeTabs');
     if(tabs) tabs.style.display='none';
-    // Update labels when the language changes, without changing the existing event handlers.
     const updateLabels = () => {
       const labels = [
         [recent, (typeof t==='function' ? t('tabRecent') : 'Recent Files')],
         [favorites, (typeof t==='function' ? t('tabFavorites') : 'Favorites')],
         [instructions, (typeof t==='function' ? t('importantInstructionsBtn') : 'Instructions')],
-        [document.getElementById('offlineSheetBtn'), (typeof t==='function' ? t('offlineSheetBtn') : 'Offline Sheet')],
-        [document.getElementById('advancedSearchBtn'), (typeof t==='function' ? t('advancedSearchBtn') : 'TOOLS')]
+        [offline, (typeof t==='function' ? t('offlineSheetBtn') : 'Offline Sheet')]
       ];
-      labels.forEach(([btn,label])=>{const node=btn && btn.querySelector('.nav-label'); if(node && label) node.textContent=String(label).replace(/^[^A-Za-z؀-ۿ]+/,'');});
+      labels.forEach(([btn,label])=>{const node=btn && btn.querySelector('.nav-label,.quick-tool-label'); if(node && label) node.textContent=String(label).replace(/^[^A-Za-z؀-ۿ]+/,'');});
     };
     updateLabels();
-    document.getElementById('advancedSearchBtn').addEventListener('click',()=>{});
-    document.querySelectorAll('#advancedSearchMenu .advanced-menu-item').forEach(item=>item.addEventListener('click',()=>setTimeout(()=>{const menu=document.getElementById('advancedSearchMenu'); if(menu) menu.style.display='none';},0)));
   })();
 
   // ===== قايمة TOOLS المنسدلة =====
