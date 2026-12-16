@@ -1187,6 +1187,10 @@
 
   .os-scope{display:flex;align-items:center;justify-content:center;gap:8px;margin:10px auto 0;font-size:13.5px;font-weight:600;color:var(--blue-dark);cursor:pointer;user-select:none;width:fit-content;}
   .os-scope input{width:18px;height:18px;accent-color:var(--blue);cursor:pointer;margin:0;}
+
+  .os-search-wrap{padding:12px 18px 0;}
+  .os-search-input{width:100%;box-sizing:border-box;height:42px;border-radius:12px;border:1px solid var(--blue);background:var(--card);color:var(--text);padding:0 14px;font-size:15px;font-family:inherit;outline:none;}
+  .os-search-input:focus{box-shadow:0 0 0 3px rgba(26,86,219,.18);}
 </style>
 </head>
 <body>
@@ -1221,7 +1225,6 @@
         </div>
         <div id="searchSuggestions" class="search-suggestions" style="display:none;"></div>
       </div>
-        <label class="os-scope" id="osScopeWrap"><input type="checkbox" id="osScope"><span id="osScopeLbl">📑 Search in Offline Sheet</span></label>
       <button type="button" id="searchBtn">🔍 Search</button>
     </form>
     <div id="headerToolsRow" class="header-tools-row">
@@ -1366,6 +1369,7 @@
         <h2 id="offlineSheetTitle">📑 Offline Sheet</h2>
         <button id="offlineSheetClose" class="help-modal-close" aria-label="Close">✕</button>
       </div>
+      <div class="os-search-wrap"><input id="osSearchInput" type="search" class="os-search-input" placeholder="Search inside available files…" autocomplete="off" enterkeyhint="search"></div>
       <div id="osStatusLine" class="os-status-line"></div>
       <div id="osList" class="os-list"></div>
     </div>
@@ -1538,7 +1542,10 @@
       osDownloadFailed: 'Could not load the file. Check your connection and try again.',
       osTapAgain: 'File saved. Tap it again to choose the app.',
       osvSearchPh: 'Search in file…',
-      osScopeLabel: '📑 Search in Offline Sheet',
+      osSearchPh: 'Search inside available files…',
+      osSearching: '⏳ Searching…',
+      osNoMatch: 'No matching files.',
+      osPagesLbl: 'Pages: ',
       osIndexing: '⏳ Indexing Offline Sheet files…',
       osSkipped: ' (some files could not be read)',
       osNoStored: 'No stored files yet. Open a file from Offline Sheet first.',
@@ -1653,7 +1660,10 @@
       osDownloadFailed: 'تعذر تحميل الملف. تأكد من الاتصال وحاول مرة أخرى.',
       osTapAgain: 'تم حفظ الملف. اضغط عليه مرة تانية لاختيار التطبيق.',
       osvSearchPh: 'ابحث داخل الملف…',
-      osScopeLabel: '📑 البحث داخل Offline Sheet',
+      osSearchPh: 'ابحث داخل الملفات المتاحة…',
+      osSearching: '⏳ جاري البحث…',
+      osNoMatch: 'لا توجد ملفات مطابقة.',
+      osPagesLbl: 'الصفحات: ',
       osIndexing: '⏳ جاري فهرسة ملفات Offline Sheet…',
       osSkipped: ' (تعذر قراءة بعض الملفات)',
       osNoStored: 'لا توجد ملفات مخزنة بعد. افتح ملفًا من Offline Sheet أولًا.',
@@ -1790,7 +1800,6 @@
     previewShareBtn.textContent = t('previewShareBtn');
     linksModalTitle.textContent = t('linksModalTitle');
     if(typeof osApplyLang === 'function') osApplyLang();
-    { const _l = document.getElementById('osScopeLbl'); if(_l) _l.textContent = t('osScopeLabel'); }
     linksModalClose.setAttribute('aria-label', t('closeAria'));
     selectionSearchGo.textContent = t('selectionSearchGo');
     selectionSearchClose.setAttribute('aria-label', t('closeAria'));
@@ -2243,7 +2252,6 @@
   // بتفتح ملف مباشرة (من غير معاينة) - مستخدمة من نتيجة البحث وكمان من
   // اقتراحات البحث. el اختياري (بيتحط عليه class "is-opening" وقت الفتح)
   async function openFileDirect(f, el){
-    if(typeof osSearchHook === 'function' && osSearchHook(f)) return;
     if(openingFileIds.has(f.id)) return; // منع الفتح المزدوج لو دوس مرتين بسرعة
     openingFileIds.add(f.id);
     if(el) el.classList.add('is-opening');
@@ -3647,12 +3655,6 @@
       loadMoreBtn.style.display = "none";
       return;
     }
-    osSearchHits = {};
-    if(document.getElementById('osScope') && document.getElementById('osScope').checked){
-      saveRecentSearch(term);
-      await runOfflineSheetSearch(term);
-      return;
-    }
     if(!checkSetup()) return;
 
     const myToken = ++searchToken; // عشان لو المستخدم كتب أسرع من رد الفهرسة، نتجاهل النتيجة القديمة
@@ -4447,14 +4449,6 @@
     osvBuild();
     osvExtractText();
   }
-  (function osScopeInit(){
-    const cb = document.getElementById('osScope');
-    if(!cb) return;
-    try{ cb.checked = localStorage.getItem('jigsearch_os_scope') === '1'; }catch(e){}
-    cb.addEventListener('change', () => { try{ localStorage.setItem('jigsearch_os_scope', cb.checked ? '1' : '0'); }catch(e){} });
-    const lbl = document.getElementById('osScopeLbl');
-    if(lbl) lbl.textContent = t('osScopeLabel');
-  })();
   (function osvInit(){
     osvEl('osvClose').addEventListener('click', () => {
       if(osv.standalone){
@@ -4508,13 +4502,6 @@
     setTimeout(() => osBootViewer(id, q), 0);
   })();
 
-  var osSearchHits = {};
-  function osSearchHook(f){
-    const h = osSearchHits[f.id];
-    if(!h || f.type !== 'pdf') return false;
-    osOpenFile(f, h.q);
-    return true;
-  }
   // فهرس نصي لكل PDF (بيتخزن مع الملف، وبيتجدد لو الملف اتعدّل)
   async function osGetTextIndex(f){
     const key = 'https://offlinesheet.local/text/' + f.id;
@@ -4537,48 +4524,6 @@
     await cache.put(key, new Response(JSON.stringify({ mod: f.modifiedTime || '', pages }), { headers: { 'Content-Type': 'application/json' } }));
     return pages;
   }
-  async function runOfflineSheetSearch(term){
-    const myToken = ++searchToken;
-    const words = term.toLowerCase().split(/\s+/).filter(Boolean);
-    // البحث على الملفات المخزنة على الجهاز فقط
-    const storedMeta = loadJSON(OS_META_KEY, {});
-    const files = osState.files.filter(f => storedMeta[f.id]);
-    if(myToken !== searchToken) return;
-    if(!files.length){
-      resultsEl.innerHTML = ''; currentFiles = []; renderedCount = 0; loadMoreBtn.style.display = 'none';
-      setStatus(t('osNoStored'));
-      return;
-    }
-    const q = words.slice().sort((a, b) => b.length - a.length)[0] || term.toLowerCase();
-    const pdfs = files.filter(f => f.type === 'pdf');
-    let done = 0, skipped = 0;
-    const matched = [];
-    for(const f of files){
-      let pages = null;
-      if(f.type === 'pdf' && 'caches' in window){
-        setStatus(t('osIndexing') + ' ' + (++done) + '/' + pdfs.length);
-        try{ pages = await osGetTextIndex(f); }catch(e){ skipped++; }
-        if(myToken !== searchToken) return;
-      }
-      const nameLow = (f.name || '').toLowerCase();
-      const nameOk = words.every(w => nameLow.includes(w));
-      let contentOk = false;
-      if(pages){
-        const all = pages.join(' ');
-        contentOk = words.every(w => all.includes(w));
-      }
-      if(nameOk || contentOk){
-        matched.push(f);
-        osSearchHits[f.id] = { q };
-      }
-    }
-    matched.sort((a, b) => (a.name || '').localeCompare(b.name || '', undefined, { numeric: true, sensitivity: 'base' }));
-    lastSearchWordForms = null;
-    showResultsPage(matched, false);
-    setStatus((matched.length ? t('foundResults', { n: matched.length }) : t('noResults')) + (skipped ? t('osSkipped') : ''));
-    osRender();
-  }
-
   async function osOpenFile(f, initQ){
     // PDF: بيتفتح في صفحة (تاب) جديدة بدل نفس صفحة التطبيق
     if(f.type === 'pdf' && 'caches' in window && !osv.standalone){
@@ -4632,17 +4577,34 @@
     const statusEl = document.getElementById('osStatusLine');
     if(!listEl || !statusEl) return;
     const meta = loadJSON(OS_META_KEY, {});
-    statusEl.textContent = osState.syncing ? t('osSyncing') : (osState.error ? t('osShowingSaved') : '');
+    const sr = osState.search;
+    statusEl.textContent = (sr && sr.running) ? t('osSearching') : (osState.syncing ? t('osSyncing') : (osState.error ? t('osShowingSaved') : ''));
     listEl.innerHTML = '';
-    if(!osState.files.length){
-      const d = document.createElement('div');
-      d.className = 'os-empty';
-      d.textContent = (osState.syncing || !osState.loaded) && navigator.onLine !== false ? t('osLoading') : t('osEmpty');
-      listEl.appendChild(d);
-      return;
+    const searching = !!(sr && sr.q);
+    let items; // [{f, sub}]
+    if(searching){
+      items = (sr.results || []).map(r => ({ f: r.f, sub: r.pages && r.pages.length ? t('osPagesLbl') + r.pages.slice(0, 12).join(', ') + (r.pages.length > 12 ? '…' : '') : '' }));
+      if(!items.length){
+        if(sr.running) return;
+        const d = document.createElement('div');
+        d.className = 'os-empty';
+        d.textContent = t('osNoMatch');
+        listEl.appendChild(d);
+        return;
+      }
+    }else{
+      if(!osState.files.length){
+        const d = document.createElement('div');
+        d.className = 'os-empty';
+        d.textContent = (osState.syncing || !osState.loaded) && navigator.onLine !== false ? t('osLoading') : t('osEmpty');
+        listEl.appendChild(d);
+        return;
+      }
+      items = osState.files.slice()
+        .sort((a, b) => ((a.path || '') + '\u0000' + a.name).localeCompare((b.path || '') + '\u0000' + b.name, undefined, { numeric: true, sensitivity: 'base' }))
+        .map(f => ({ f, sub: f.path || '' }));
     }
-    const files = osState.files.slice().sort((a, b) => ((a.path || '') + '\u0000' + a.name).localeCompare((b.path || '') + '\u0000' + b.name, undefined, { numeric: true, sensitivity: 'base' }));
-    files.forEach(f => {
+    items.forEach(({ f, sub }) => {
       const row = document.createElement('button');
       row.type = 'button';
       row.className = 'os-item';
@@ -4651,10 +4613,10 @@
       const nm = document.createElement('span');
       nm.textContent = f.name;
       nameWrap.appendChild(nm);
-      if(f.path){
+      if(sub){
         const p = document.createElement('span');
         p.className = 'os-path';
-        p.textContent = f.path;
+        p.textContent = sub;
         nameWrap.appendChild(p);
       }
       const badge = document.createElement('span');
@@ -4665,9 +4627,44 @@
       else { badge.classList.add('need'); badge.textContent = t('osNeedsDownload'); }
       row.appendChild(nameWrap);
       row.appendChild(badge);
-      row.addEventListener('click', () => osOpenFile(f));
+      row.addEventListener('click', () => osOpenFile(f, searching ? osState.search.hl : undefined));
       listEl.appendChild(row);
     });
+  }
+
+  // بحث في محتوى الملفات المتاحة (المخزنة على الجهاز) فقط
+  var osSearchToken = 0;
+  async function osRunSearch(term){
+    term = (term || '').trim();
+    const token = ++osSearchToken;
+    if(!term){ osState.search = null; osRender(); return; }
+    const words = term.toLowerCase().split(/\s+/).filter(Boolean);
+    const hl = words.slice().sort((a, b) => b.length - a.length)[0] || term.toLowerCase();
+    const sr = { q: term, hl, running: true, results: [] };
+    osState.search = sr;
+    osRender();
+    const storedMeta = loadJSON(OS_META_KEY, {});
+    const files = osState.files.filter(f => storedMeta[f.id])
+      .sort((a, b) => (a.name || '').localeCompare(b.name || '', undefined, { numeric: true, sensitivity: 'base' }));
+    for(const f of files){
+      const nameLow = (f.name || '').toLowerCase();
+      const nameOk = words.every(w => nameLow.includes(w));
+      let pages = null, hitPages = [];
+      if(f.type === 'pdf' && 'caches' in window){
+        try{ pages = await osGetTextIndex(f); }catch(e){ pages = null; }
+        if(token !== osSearchToken) return;
+      }
+      let contentOk = false;
+      if(pages){
+        const all = pages.join(' ');
+        contentOk = words.every(w => all.includes(w));
+        if(contentOk) pages.forEach((p, i) => { if(words.every(w => p.includes(w))) hitPages.push(i + 1); });
+      }
+      if(nameOk || contentOk){ sr.results.push({ f, pages: hitPages }); osRender(); }
+    }
+    if(token !== osSearchToken) return;
+    sr.running = false;
+    osRender();
   }
 
   function osApplyLang(){
@@ -4677,6 +4674,8 @@
     if(close) close.setAttribute('aria-label', t('closeAria'));
     const btn = document.getElementById('offlineSheetBtn');
     if(btn) setNavText(btn, t('offlineSheetBtn'));
+    const si = document.getElementById('osSearchInput');
+    if(si) si.setAttribute('placeholder', t('osSearchPh'));
     osRender();
   }
   function osOpenModal(){
@@ -4697,6 +4696,13 @@
     if(!btn || !ov || !close) return;
     btn.addEventListener('click', () => { closeAdvancedMenu(); osOpenModal(); });
     close.addEventListener('click', osCloseModal);
+    const si = document.getElementById('osSearchInput');
+    if(si){
+      let tm = null;
+      si.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => osRunSearch(si.value), 450); });
+      si.addEventListener('keydown', (e) => { if(e.key === 'Enter'){ e.preventDefault(); clearTimeout(tm); osRunSearch(si.value); si.blur(); } });
+      si.addEventListener('search', () => { if(!si.value) osRunSearch(''); });
+    }
     ov.addEventListener('click', (e) => { if(e.target === ov) osCloseModal(); });
     // تحديث تلقائي مع أول اتصال: عند فتح الصفحة، وعند رجوع النت - بس لو فيه ملفات محفوظة فعلًا
     const syncIfStored = () => { if(Object.keys(loadJSON(OS_META_KEY, {})).length) osSync(); };
