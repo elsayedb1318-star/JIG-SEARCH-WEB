@@ -3,7 +3,7 @@
 // حتى من غير إنترنت. البحث نفسه بيتم محليًا على الفهرس المخزن في
 // IndexedDB جوه المتصفح، فمش محتاج إنترنت أصلاً بعد أول فهرسة.
 
-const CACHE_NAME = 'jigsearch-cache-v31';
+const CACHE_NAME = 'jigsearch-cache-v32';
 const APP_SHELL = [
   './',
   './index.html',
@@ -45,28 +45,26 @@ self.addEventListener('fetch', (event) => {
   // الكاش من غير ما تستنى النت، وبتتحدث في الخلفية لو فيه نسخة أحدث
   if(url.origin === self.location.origin){
     event.respondWith(
-      caches.match(req).then((cached) => {
+      caches.open(CACHE_NAME).then((cache) => cache.match(req).then((cached) => {
         const fetchPromise = fetch(req)
           .then((res) => {
             if(res && res.ok){
               const clone = res.clone();
-              caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
+              cache.put(req, clone).catch(() => {});
             }
             return res;
           })
           .catch(async () => {
-            // لو الطلب فشل تمامًا (لا كاش ولا نت) وده طلب فتح صفحة (navigate)
-            // - زي لما اختصار قديم على الشاشة الرئيسية يفتح مسار غريب أو
-            // ملغي - نرجّعله الصفحة الرئيسية المخزنة بدل ما يوري شاشة خطأ
+            // البحث الاحتياطي يتم داخل كاش JIG SEARCH فقط.
             if(cached) return cached;
             if(req.mode === 'navigate'){
-              const fallback = await caches.match('./index.html') || await caches.match('./');
+              const fallback = await cache.match('./index.html') || await cache.match('./');
               if(fallback) return fallback;
             }
             return Response.error();
           });
         return cached || fetchPromise;
-      })
+      }))
     );
     return;
   }
@@ -77,13 +75,13 @@ self.addEventListener('fetch', (event) => {
   // Drive API (بيانات بتتغيّر) بتتسيب من غير تخزين عشان النتايج تفضل محدّثة
   if(url.hostname === 'cdn.jsdelivr.net'){
     event.respondWith(
-      caches.match(req).then((cached) => cached || fetch(req).then((res) => {
+      caches.open(CACHE_NAME).then((cache) => cache.match(req).then((cached) => cached || fetch(req).then((res) => {
         if(res && res.ok){
           const clone = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
+          cache.put(req, clone).catch(() => {});
         }
         return res;
-      }))
+      })))
     );
   }
 });
