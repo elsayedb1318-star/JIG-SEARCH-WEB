@@ -3,7 +3,7 @@
 // حتى من غير إنترنت. البحث نفسه بيتم محليًا على الفهرس المخزن في
 // IndexedDB جوه المتصفح، فمش محتاج إنترنت أصلاً بعد أول فهرسة.
 
-const CACHE_NAME = 'jigsearch-cache-v32';
+const CACHE_NAME = 'jigsearch-cache-v33';
 const APP_SHELL = [
   './',
   './index.html',
@@ -45,7 +45,7 @@ self.addEventListener('fetch', (event) => {
   // الكاش من غير ما تستنى النت، وبتتحدث في الخلفية لو فيه نسخة أحدث
   if(url.origin === self.location.origin){
     event.respondWith(
-      caches.open(CACHE_NAME).then((cache) => cache.match(req).then((cached) => {
+      caches.open(CACHE_NAME).then((cache) => cache.match(req, req.mode === 'navigate' ? {ignoreSearch: true} : undefined).then((cached) => {
         const fetchPromise = fetch(req)
           .then((res) => {
             if(res && res.ok){
