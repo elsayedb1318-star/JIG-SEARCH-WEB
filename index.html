@@ -1196,6 +1196,10 @@
   .osv-page canvas{display:block;}
   .osv-tl{position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;line-height:1;}
   .osv-tl span{position:absolute;white-space:pre;color:transparent;transform-origin:0 0;}
+  .osv-text{position:absolute;left:0;top:0;overflow:hidden;line-height:1;direction:ltr;text-align:left;z-index:2;-webkit-text-size-adjust:none;text-size-adjust:none;}
+  .osv-text span,.osv-text br{position:absolute;white-space:pre;color:transparent;transform-origin:0 0;cursor:text;-webkit-user-select:text;user-select:text;}
+  .osv-text ::selection{background:rgba(37,99,235,.35);}
+  .osv-pick{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(80px + env(safe-area-inset-bottom));z-index:9;max-width:90%;min-height:46px;padding:0 20px;border:0;border-radius:23px;background:#f59e0b;color:#111;font:800 15px inherit;font-family:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 6px 20px rgba(0,0,0,.4);cursor:pointer;}
   .osv-hl{position:absolute;background:rgba(255,213,0,.5);mix-blend-mode:multiply;border-radius:2px;pointer-events:none;}
   .osv-hl.active{background:rgba(255,90,0,.6);}
   .osv-bottom-controls{position:absolute;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:8;display:flex;align-items:center;gap:9px;padding:8px 12px;border:1px solid rgba(255,255,255,.2);border-radius:18px;background:rgba(20,38,77,.94);box-shadow:0 8px 28px rgba(0,0,0,.35);backdrop-filter:blur(12px);}
@@ -1376,6 +1380,7 @@
       <button id="osvZoomOut" aria-label="Zoom out">−</button>
       <button id="osvZoomIn" aria-label="Zoom in">＋</button>
     </div>
+    <button id="osvPick" type="button" class="osv-pick" style="display:none;"></button>
     <div id="osvMsg" class="osv-msg"></div>
   </div>
 
@@ -4333,6 +4338,12 @@
         wrap.innerHTML = '';
         wrap.appendChild(canvas);
         wrap.appendChild(ov);
+        // طبقة نص شفافة فوق الصفحة عشان الكلمات تتحدد
+        const tl = document.createElement('div');
+        tl.className = 'osv-text';
+        tl.style.setProperty('--scale-factor', String(wrap.__scale));
+        wrap.appendChild(tl);
+        window.pdfjsLib.renderTextLayer({ textContentSource: tc, container: tl, viewport: vp, textDivs: [] });
         wrap.__tc = tc; wrap.__vp = vp; wrap.__ov = ov;
         osvHighlight(i);
       }catch(e){ delete osv.rendering[i]; }
@@ -4461,6 +4472,7 @@
   function osvClose(fromPop){
     if(!osv.open) return;
     osv.open = false; osv.token++;
+    osvHidePick();
     if(osv.io){ osv.io.disconnect(); osv.io = null; }
     if(osv.doc){ try{ osv.doc.destroy(); }catch(e){} osv.doc = null; }
     osv.pages = []; osv.divs = []; osv.texts = []; osv.rendering = {};
@@ -4478,7 +4490,68 @@
     osvBuild();
     osvExtractText();
   }
+  // ===== تحديد كلمة في الملف والبحث عنها في الصفحة الرئيسية =====
+  var osvPicked = '';
+  function osvHidePick(){
+    osvPicked = '';
+    const b = osvEl('osvPick');
+    if(b) b.style.display = 'none';
+  }
+  function osvReadSelection(){
+    if(!osv.open) return;
+    const sel = window.getSelection();
+    const node = sel && sel.anchorNode;
+    const el = node && (node.nodeType === 1 ? node : node.parentElement);
+    const text = (el && el.closest('.osv-text')) ? sel.toString().normalize('NFKC').replace(/\s+/g, ' ').trim() : '';
+    if(!text || text.length > 80){ osvHidePick(); return; }
+    osvPicked = text;
+    const b = osvEl('osvPick');
+    b.textContent = '🔍 ' + text;
+    b.style.display = 'block';
+  }
+  // ضغطة واحدة على كلمة بتحددها
+  function osvTapWord(e){
+    if(!e.target.closest('.osv-text')) return;
+    const sel = window.getSelection();
+    if(!sel.isCollapsed) return;
+    let node = null, pos = 0;
+    if(document.caretRangeFromPoint){
+      const r = document.caretRangeFromPoint(e.clientX, e.clientY);
+      if(r){ node = r.startContainer; pos = r.startOffset; }
+    }else if(document.caretPositionFromPoint){
+      const p = document.caretPositionFromPoint(e.clientX, e.clientY);
+      if(p){ node = p.offsetNode; pos = p.offset; }
+    }
+    if(!node || node.nodeType !== 3) return;
+    const s = node.textContent;
+    let a = pos, b = pos;
+    while(a > 0 && !/[\s,;:()\[\]{}"']/.test(s[a - 1])) a--;
+    while(b < s.length && !/[\s,;:()\[\]{}"']/.test(s[b])) b++;
+    if(a === b) return;
+    const range = document.createRange();
+    range.setStart(node, a); range.setEnd(node, b);
+    sel.removeAllRanges(); sel.addRange(range);
+  }
+  function osvSearchPicked(){
+    const val = osvPicked;
+    if(!val) return;
+    window.getSelection().removeAllRanges();
+    osv.standalone = false;
+    osvClose(true);
+    try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
+    osCloseModal();
+    qInput.value = val;
+    qClear.style.display = 'flex';
+    runSearch();
+    window.scrollTo(0, 0);
+  }
+
   (function osvInit(){
+    let pickTm = null;
+    document.addEventListener('selectionchange', () => { clearTimeout(pickTm); pickTm = setTimeout(osvReadSelection, 250); });
+    osvEl('osvPages').addEventListener('click', osvTapWord);
+    osvEl('osvPick').addEventListener('pointerdown', (e) => e.preventDefault());
+    osvEl('osvPick').addEventListener('click', osvSearchPicked);
     osvEl('osvClose').addEventListener('click', () => {
       if(osv.standalone){
         window.close();
