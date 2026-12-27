@@ -1198,6 +1198,9 @@
   .osv-tl span{position:absolute;white-space:pre;color:transparent;transform-origin:0 0;}
   .osv-text{position:absolute;left:0;top:0;overflow:hidden;line-height:1;direction:ltr;text-align:left;z-index:2;-webkit-text-size-adjust:none;text-size-adjust:none;}
   .osv-text span,.osv-text br{position:absolute;white-space:pre;color:transparent;transform-origin:0 0;cursor:text;-webkit-user-select:text;user-select:text;}
+  .osv-text br,.osv-text span.osv-blank{-webkit-user-select:none;user-select:none;}
+  .osv-text .endOfContent{display:block;position:absolute;left:0;right:0;top:100%;bottom:0;z-index:-1;cursor:default;-webkit-user-select:none;user-select:none;}
+  .osv-text.selecting .endOfContent{top:0;}
   .osv-text ::selection{background:rgba(37,99,235,.35);}
   .osv-pick{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(80px + env(safe-area-inset-bottom));z-index:9;max-width:90%;min-height:46px;padding:0 20px;border:0;border-radius:23px;background:#f59e0b;color:#111;font:800 15px inherit;font-family:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 6px 20px rgba(0,0,0,.4);cursor:pointer;}
   #osViewer.svgmode #osvQ,#osViewer.svgmode #osvCount,#osViewer.svgmode #osvPrev,#osViewer.svgmode #osvNext,#osViewer.svgmode .osv-control-spacer{display:none;}
@@ -4403,7 +4406,15 @@
         tl.className = 'osv-text';
         tl.style.setProperty('--scale-factor', String(wrap.__scale));
         wrap.appendChild(tl);
-        window.pdfjsLib.renderTextLayer({ textContentSource: tc, container: tl, viewport: vp, textDivs: [] });
+        const task = window.pdfjsLib.renderTextLayer({ textContentSource: tc, container: tl, viewport: vp, textDivs: [] });
+        // بيمنع التحديد من إنه "ينط" لكلام بعيد لما المؤشر يعدي على مكان فاضي
+        task.promise.then(() => {
+          tl.querySelectorAll('span').forEach(sp => { if(!sp.textContent.trim()) sp.classList.add('osv-blank'); });
+          const end = document.createElement('div');
+          end.className = 'endOfContent';
+          tl.appendChild(end);
+        }).catch(() => {});
+        tl.addEventListener('pointerdown', () => tl.classList.add('selecting'));
         wrap.__tc = tc; wrap.__vp = vp; wrap.__ov = ov;
         osvHighlight(i);
       }catch(e){ delete osv.rendering[i]; }
@@ -4579,6 +4590,8 @@
     const sel = (inFrame ? win : window).getSelection();
     const node = sel && sel.anchorNode;
     const el = node && (node.nodeType === 1 ? node : node.parentElement);
+    // تحديد ممتد على أكتر من سطر مش كلمة بحث
+    if(sel && /\n/.test(sel.toString().trim())){ osvHidePick(); return; }
     const text = (el && (inFrame || el.closest('.osv-text'))) ? sel.toString().normalize('NFKC').replace(/\s+/g, ' ').trim() : '';
     if(!text || text.length > 80){ osvHidePick(); return; }
     osvPicked = text;
@@ -4592,6 +4605,8 @@
     if(!e.target.closest(doc === document ? '.osv-text' : 'text')) return;
     const sel = doc.defaultView.getSelection();
     if(!sel.isCollapsed) return;
+    // الضغط على مكان فاضي مايحددش حاجة
+    if(doc === document && e.target.tagName !== 'SPAN') return;
     let node = null, pos = 0;
     if(doc.caretRangeFromPoint){
       const r = doc.caretRangeFromPoint(e.clientX, e.clientY);
@@ -4608,6 +4623,9 @@
     if(a === b) return;
     const range = doc.createRange();
     range.setStart(node, a); range.setEnd(node, b);
+    // لازم المؤشر يكون فوق الكلمة نفسها مش جنبها
+    const hit = Array.from(range.getClientRects()).some(r => e.clientX >= r.left - 4 && e.clientX <= r.right + 4 && e.clientY >= r.top - 4 && e.clientY <= r.bottom + 4);
+    if(!hit) return;
     sel.removeAllRanges(); sel.addRange(range);
   }
   function osvSearchPicked(){
@@ -4658,6 +4676,7 @@
   }
 
   (function osvInit(){
+    ['pointerup','pointercancel'].forEach(ev => document.addEventListener(ev, () => document.querySelectorAll('.osv-text.selecting').forEach(n => n.classList.remove('selecting'))));
     osvEl('osvResume').addEventListener('click', () => {
       if(history.state && history.state.osvResults) history.back(); else osvResume();
     });
