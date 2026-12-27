@@ -1200,6 +1200,9 @@
   .osv-text span,.osv-text br{position:absolute;white-space:pre;color:transparent;transform-origin:0 0;cursor:text;-webkit-user-select:text;user-select:text;}
   .osv-text ::selection{background:rgba(37,99,235,.35);}
   .osv-pick{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(80px + env(safe-area-inset-bottom));z-index:9;max-width:90%;min-height:46px;padding:0 20px;border:0;border-radius:23px;background:#f59e0b;color:#111;font:800 15px inherit;font-family:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 6px 20px rgba(0,0,0,.4);cursor:pointer;}
+  #osViewer.svgmode #osvQ,#osViewer.svgmode #osvCount,#osViewer.svgmode #osvPrev,#osViewer.svgmode #osvNext,#osViewer.svgmode .osv-control-spacer{display:none;}
+  .osv-svg{width:100%;height:100%;min-height:70vh;border:0;background:#fff;}
+  #osViewer.svgmode #osvScroll,#osViewer.svgmode #osvPages{height:100%;}
   .osv-hl{position:absolute;background:rgba(255,213,0,.5);mix-blend-mode:multiply;border-radius:2px;pointer-events:none;}
   .osv-hl.active{background:rgba(255,90,0,.6);}
   .osv-bottom-controls{position:absolute;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:8;display:flex;align-items:center;gap:9px;padding:8px 12px;border:1px solid rgba(255,255,255,.2);border-radius:18px;background:rgba(20,38,77,.94);box-shadow:0 8px 28px rgba(0,0,0,.35);backdrop-filter:blur(12px);}
@@ -2113,6 +2116,12 @@
   // بيبدأ تخزينه في الخلفية للمرة الجاية
   async function resolveFileOpen(f){
     const contentUrl = getFileContentUrl(f.id);
+    if((f.type === 'pdf' || f.type === 'svg') && 'caches' in window){
+      // لازم window.open قبل أي await عشان المتصفح مايمنعهاش
+      const w = window.open(location.origin + location.pathname + '#fv=' + encodeURIComponent(f.id) + '&t=' + f.type + '&n=' + encodeURIComponent(f.name || ''), '_blank');
+      if(!w) await fvShow(f);
+      return 'opened';
+    }
     if(await tryOpenFromCache(contentUrl, f)) return 'opened';
     openDirect(contentUrl, f);
     cacheFileInBackground(contentUrl, f);
@@ -3147,7 +3156,8 @@
       previewDownloadBtn.disabled = true;
       previewDownloadBtn.textContent = t('previewDownloading');
       try{
-        await resolveFileOpen(f);
+        if(f.type === 'pdf' || f.type === 'svg') await downloadFileToDevice(f);
+        else await resolveFileOpen(f);
         recordFileOpen(f);
       }finally{
         previewOpenBtn.disabled = false;
@@ -4448,6 +4458,7 @@
   async function osvOpen(f, blob, initQ){
     const lib = await osLoadPdfJs();
     const token = ++osv.token;
+    osv.svg = null; osvEl('osViewer').classList.remove('svgmode');
     osv.open = true; osv.q = (initQ || '').toLowerCase(); osv.hits = []; osv.cur = -1; osv.texts = []; osv.zoom = 1;
     osvEl('osvQ').value = initQ || '';
     osvEl('osvCount').textContent = initQ ? '…' : '';
@@ -4473,6 +4484,7 @@
     if(!osv.open) return;
     osv.open = false; osv.token++;
     osvHidePick();
+    osv.svg = null;
     if(osv.io){ osv.io.disconnect(); osv.io = null; }
     if(osv.doc){ try{ osv.doc.destroy(); }catch(e){} osv.doc = null; }
     osv.pages = []; osv.divs = []; osv.texts = []; osv.rendering = {};
@@ -4481,6 +4493,11 @@
     if(!fromPop && history.state && history.state.osv){ osv.closing = true; try{ history.back(); }catch(e){ osv.closing = false; } }
   }
   function osvZoom(delta){
+    if(osv.svg){
+      osv.zoom = Math.max(0.5, Math.min(4, osv.zoom + delta));
+      osv.svg.style.width = (osv.zoom * 100) + '%';
+      return;
+    }
     if(!osv.doc) return;
     const nz = Math.max(0.5, Math.min(4, osv.zoom + delta));
     if(nz === osv.zoom) return;
@@ -4497,12 +4514,13 @@
     const b = osvEl('osvPick');
     if(b) b.style.display = 'none';
   }
-  function osvReadSelection(){
+  function osvReadSelection(win){
     if(!osv.open) return;
-    const sel = window.getSelection();
+    const inFrame = !!(win && win !== window && win.getSelection);
+    const sel = (inFrame ? win : window).getSelection();
     const node = sel && sel.anchorNode;
     const el = node && (node.nodeType === 1 ? node : node.parentElement);
-    const text = (el && el.closest('.osv-text')) ? sel.toString().normalize('NFKC').replace(/\s+/g, ' ').trim() : '';
+    const text = (el && (inFrame || el.closest('.osv-text'))) ? sel.toString().normalize('NFKC').replace(/\s+/g, ' ').trim() : '';
     if(!text || text.length > 80){ osvHidePick(); return; }
     osvPicked = text;
     const b = osvEl('osvPick');
@@ -4511,15 +4529,16 @@
   }
   // ضغطة واحدة على كلمة بتحددها
   function osvTapWord(e){
-    if(!e.target.closest('.osv-text')) return;
-    const sel = window.getSelection();
+    const doc = e.target.ownerDocument;
+    if(!e.target.closest(doc === document ? '.osv-text' : 'text')) return;
+    const sel = doc.defaultView.getSelection();
     if(!sel.isCollapsed) return;
     let node = null, pos = 0;
-    if(document.caretRangeFromPoint){
-      const r = document.caretRangeFromPoint(e.clientX, e.clientY);
+    if(doc.caretRangeFromPoint){
+      const r = doc.caretRangeFromPoint(e.clientX, e.clientY);
       if(r){ node = r.startContainer; pos = r.startOffset; }
-    }else if(document.caretPositionFromPoint){
-      const p = document.caretPositionFromPoint(e.clientX, e.clientY);
+    }else if(doc.caretPositionFromPoint){
+      const p = doc.caretPositionFromPoint(e.clientX, e.clientY);
       if(p){ node = p.offsetNode; pos = p.offset; }
     }
     if(!node || node.nodeType !== 3) return;
@@ -4528,7 +4547,7 @@
     while(a > 0 && !/[\s,;:()\[\]{}"']/.test(s[a - 1])) a--;
     while(b < s.length && !/[\s,;:()\[\]{}"']/.test(s[b])) b++;
     if(a === b) return;
-    const range = document.createRange();
+    const range = doc.createRange();
     range.setStart(node, a); range.setEnd(node, b);
     sel.removeAllRanges(); sel.addRange(range);
   }
@@ -4537,6 +4556,7 @@
     if(!val) return;
     window.getSelection().removeAllRanges();
     osv.standalone = false;
+    closePreviewModal();
     osvClose(true);
     try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
     osCloseModal();
@@ -4548,7 +4568,7 @@
 
   (function osvInit(){
     let pickTm = null;
-    document.addEventListener('selectionchange', () => { clearTimeout(pickTm); pickTm = setTimeout(osvReadSelection, 250); });
+    document.addEventListener('selectionchange', () => { clearTimeout(pickTm); pickTm = setTimeout(() => osvReadSelection(), 250); });
     osvEl('osvPages').addEventListener('click', osvTapWord);
     osvEl('osvPick').addEventListener('pointerdown', (e) => e.preventDefault());
     osvEl('osvPick').addEventListener('click', osvSearchPicked);
@@ -4580,6 +4600,80 @@
       if(osv.closing){ osv.closing = false; return; }
       if(osv.open){ try{ history.pushState({ osv: 1 }, ''); }catch(e){} }
     });
+  })();
+
+  // ===== عارض SVG: السكربتات بتتشال وممنوعة، والنص بيتحدد =====
+  async function osvOpenSvg(f, blob){
+    const xml = new DOMParser().parseFromString(await blob.text(), 'image/svg+xml');
+    const root = xml.documentElement;
+    if(!root || root.localName !== 'svg') throw new Error('BAD_SVG');
+    xml.querySelectorAll('script,foreignObject,animate,set').forEach(n => n.remove());
+    xml.querySelectorAll('*').forEach(n => Array.from(n.attributes).forEach(a => {
+      if(/^on/i.test(a.name) || (/href$/i.test(a.name) && !/^\s*(#|data:image\/)/i.test(a.value))) n.removeAttribute(a.name);
+    }));
+    const w = parseFloat(root.getAttribute('width')), h = parseFloat(root.getAttribute('height'));
+    if(!root.getAttribute('viewBox') && w && h) root.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+    root.removeAttribute('width'); root.removeAttribute('height');
+    const token = ++osv.token;
+    osv.open = true; osv.doc = null; osv.svg = null; osv.zoom = 1; osv.q = ''; osv.hits = [];
+    osvEl('osViewer').classList.add('svgmode');
+    osvEl('osvTitle').textContent = f.name || '';
+    osvEl('osvMsg').textContent = '';
+    const frame = document.createElement('iframe');
+    frame.className = 'osv-svg';
+    frame.onload = () => {
+      const d = frame.contentDocument;
+      if(token !== osv.token || !d) return;
+      osv.svg = d.querySelector('svg');
+      if(!osv.svg) return;
+      osv.svg.style.width = '100%';
+      let tm = null;
+      d.addEventListener('selectionchange', () => { clearTimeout(tm); tm = setTimeout(() => osvReadSelection(frame.contentWindow), 250); });
+      d.addEventListener('click', (e) => { e.preventDefault(); osvTapWord(e); });
+    };
+    frame.srcdoc = '<!DOCTYPE html><meta http-equiv="Content-Security-Policy" content="script-src \'none\'"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}text,tspan{-webkit-user-select:text;user-select:text}</style>' + new XMLSerializer().serializeToString(root);
+    osvEl('osvPages').innerHTML = '';
+    osvEl('osvPages').appendChild(frame);
+    osvEl('osViewer').style.display = 'flex';
+    try{ history.pushState({ osv: 1 }, ''); }catch(e){}
+  }
+
+  // ===== ملفات PDF و SVG من البحث الرئيسي: بتتفتح في العارض الداخلي =====
+  async function fvShow(f){
+    const url = getFileContentUrl(f.id);
+    let cache = null, res = null;
+    try{ cache = await caches.open(FILES_CACHE_NAME); res = await cache.match(url); }catch(e){}
+    if(!res){
+      res = await fetch(url);
+      if(res.status === 404){ await handleFileGone(f); throw new Error('GONE'); }
+      if(!res.ok) throw new Error('HTTP ' + res.status);
+      if(cache) cache.put(url, res.clone()).catch(() => {});
+    }
+    const blob = await res.blob();
+    try{
+      if(f.type === 'svg') await osvOpenSvg(f, blob);
+      else await osvOpen(f, blob, '');
+    }catch(e){ openBlob(blob, f); }
+  }
+  async function fvBoot(f){
+    osvEl('osViewer').style.display = 'flex';
+    osvEl('osvMsg').textContent = t('osvLoading');
+    try{ await fvShow(f); }
+    catch(e){
+      alert(t(navigator.onLine === false ? 'osNotSavedOffline' : 'osDownloadFailed'));
+      location.href = location.origin + location.pathname;
+    }
+  }
+  (function fvInit(){
+    const m = location.hash.match(/^#fv=([^&]+)&t=(pdf|svg)&n=(.*)$/);
+    if(m){
+      let f = null;
+      try{ f = { id: decodeURIComponent(m[1]), type: m[2], name: decodeURIComponent(m[3]) }; }catch(e){ return; }
+      osv.standalone = true;
+      setTimeout(() => fvBoot(f), 0);
+    }else if(navigator.onLine !== false && 'caches' in window){
+      setTimeout(() => osLoadPdfJs().catch(() => {}), 3000);
+    }
   })();
 
   // لما الصفحة تتفتح بـ #osv=<id>&q=<كلمة> بتعرض العارض مباشرة (صفحة العارض الجديدة)
