@@ -1212,10 +1212,6 @@
   .osv-bottom-controls button{min-width:44px;height:44px;font-size:20px;}
   .osv-control-spacer{width:12px;border-inline-start:1px solid rgba(255,255,255,.25);height:28px;}
   .osv-msg{position:absolute;left:0;right:0;top:50%;text-align:center;color:#fff;font-size:15px;pointer-events:none;}
-  /* العارض و Offline Sheet بنفس عرض الصفحة الرئيسية (640px) */
-  .os-screen{align-items:center;}
-  .os-screen-panel{max-width:640px;box-shadow:0 0 24px rgba(0,0,0,.18);}
-  #osViewer{box-sizing:border-box;border-left:max(0px,calc((100vw - 640px) / 2)) solid var(--bg);border-right:max(0px,calc((100vw - 640px) / 2)) solid var(--bg);}
   @media(max-width:420px){.os-filter{font-size:11px;padding:9px 2px}.osv-bottom-controls{bottom:calc(8px + env(safe-area-inset-bottom));}}
 
 </style>
@@ -4334,6 +4330,55 @@
     });
   }
 
+  // دقة الرسم بتمشي مع التكبير بالصوابع عشان الخط يفضل واضح
+  function osvOnScreen(wrap){
+    const r = wrap.getBoundingClientRect(), v = window.visualViewport;
+    const top = v ? v.offsetTop : 0, h = v ? v.height : window.innerHeight;
+    return r.bottom > top && r.top < top + h;
+  }
+  function osvQuality(vp, visible){
+    const dpr = Math.max(2, Math.min(window.devicePixelRatio || 1, 3));
+    const pinch = visible && window.visualViewport ? Math.max(1, window.visualViewport.scale) : 1;
+    // حد أقصى لحجم الصورة عشان الموبايل مايتقلش
+    return Math.min(dpr * pinch, Math.sqrt(14e6 / (vp.width * vp.height)));
+  }
+  async function osvDraw(page, vp, k){
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.floor(vp.width * k);
+    canvas.height = Math.floor(vp.height * k);
+    canvas.style.width = vp.width + 'px';
+    canvas.style.height = vp.height + 'px';
+    await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp, transform: [k, 0, 0, k, 0, 0] }).promise;
+    return canvas;
+  }
+  async function osvSharpen(){
+    if(!osv.open || !osv.doc) return;
+    const token = osv.token;
+    for(let i = 1; i < osv.divs.length; i++){
+      const wrap = osv.divs[i];
+      if(!wrap || !wrap.__vp) continue;
+      const old = wrap.querySelector('canvas');
+      if(!old) continue;
+      const k = osvQuality(wrap.__vp, osvOnScreen(wrap));
+      if(Math.abs(k - wrap.__k) < 0.2) continue;
+      wrap.__k = k;
+      try{
+        const canvas = await osvDraw(osv.pages[i], wrap.__vp, k);
+        if(token !== osv.token) return;
+        if(old.parentNode === wrap){ wrap.replaceChild(canvas, old); old.width = old.height = 0; }
+      }catch(e){ /* الصورة القديمة بتفضل */ }
+    }
+  }
+  (function(){
+    let tm = null;
+    const later = () => { clearTimeout(tm); tm = setTimeout(osvSharpen, 300); };
+    if(window.visualViewport){
+      window.visualViewport.addEventListener('resize', later);
+      window.visualViewport.addEventListener('scroll', later);
+    }
+    document.addEventListener('scroll', (e) => { if(e.target && e.target.id === 'osvScroll') later(); }, true);
+  })();
+
   function osvRenderPage(i){
     if(osv.rendering[i]) return osv.rendering[i];
     const token = osv.token;
@@ -4343,13 +4388,9 @@
     osv.rendering[i] = (async () => {
       try{
         const vp = page.getViewport({ scale: wrap.__scale });
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.floor(vp.width * dpr);
-        canvas.height = Math.floor(vp.height * dpr);
-        canvas.style.width = vp.width + 'px';
-        canvas.style.height = vp.height + 'px';
-        await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null }).promise;
+        const k = osvQuality(vp, osvOnScreen(wrap));
+        const canvas = await osvDraw(page, vp, k);
+        wrap.__k = k;
         if(token !== osv.token || !osv.rendering[i]) return;
         const tc = osv.texts[i] || await page.getTextContent();
         const ov = document.createElement('div');
@@ -4437,7 +4478,10 @@
       const page = await osv.doc.getPage(i);
       if(token !== osv.token) return;
       const base = page.getViewport({ scale: 1 });
-      const scale = (avail / base.width) * osv.zoom;
+      // التكبير 1 = الصفحة كلها ظاهرة، و osv.fw = بعرض الشاشة
+      const fit = Math.min(avail / base.width, Math.max(200, scroll.clientHeight - 92) / base.height);
+      if(i === 1) osv.fw = (avail / base.width) / fit;
+      const scale = fit * osv.zoom;
       const vp = page.getViewport({ scale });
       const wrap = document.createElement('div');
       wrap.className = 'osv-page';
@@ -4504,12 +4548,17 @@
   }
   function osvZoom(delta){
     if(osv.svg){
-      osv.zoom = Math.max(0.5, Math.min(4, osv.zoom + delta));
+      osv.zoom = Math.max(1, Math.min(6, delta > 0 ? osv.zoom * 1.35 : osv.zoom / 1.35));
       osv.svg.style.width = (osv.zoom * 100) + '%';
+      osv.svg.style.height = (osv.zoom * 100) + 'vh';
       return;
     }
     if(!osv.doc) return;
-    const nz = Math.max(0.5, Math.min(4, osv.zoom + delta));
+    const max = Math.max(6, (osv.fw || 1) * 3);
+    let nz = Math.max(1, Math.min(max, delta > 0 ? osv.zoom * 1.35 : osv.zoom / 1.35));
+    // يقف بالظبط عند عرض الصفحة
+    const fw = osv.fw || 1;
+    if((osv.zoom < fw - 0.01 && nz > fw) || (osv.zoom > fw + 0.01 && nz < fw)) nz = fw;
     if(nz === osv.zoom) return;
     osv.zoom = nz;
     osv.token++;
@@ -4675,6 +4724,7 @@
       osv.svg = d.querySelector('svg');
       if(!osv.svg) return;
       osv.svg.style.width = '100%';
+      osv.svg.style.height = '100vh';
       let tm = null;
       d.addEventListener('selectionchange', () => { clearTimeout(tm); tm = setTimeout(() => osvReadSelection(frame.contentWindow), 250); });
       d.addEventListener('click', (e) => { e.preventDefault(); osvTapWord(e); });
