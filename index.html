@@ -1203,12 +1203,19 @@
   #osViewer.svgmode #osvQ,#osViewer.svgmode #osvCount,#osViewer.svgmode #osvPrev,#osViewer.svgmode #osvNext,#osViewer.svgmode .osv-control-spacer{display:none;}
   .osv-svg{width:100%;height:100%;min-height:70vh;border:0;background:#fff;}
   #osViewer.svgmode #osvScroll,#osViewer.svgmode #osvPages{height:100%;}
+  .osv-back{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:4500;display:none;direction:ltr;box-shadow:0 8px 24px rgba(0,0,0,.35);border-radius:24px;overflow:hidden;max-width:92%;}
+  .osv-back button{border:0;min-height:48px;padding:0 18px;background:#1e3a8a;color:#fff;font-family:inherit;font-size:15px;font-weight:800;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .osv-back #osvDrop{flex:0 0 auto;border-left:1px solid rgba(255,255,255,.3);}
   .osv-hl{position:absolute;background:rgba(255,213,0,.5);mix-blend-mode:multiply;border-radius:2px;pointer-events:none;}
   .osv-hl.active{background:rgba(255,90,0,.6);}
   .osv-bottom-controls{position:absolute;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:8;display:flex;align-items:center;gap:9px;padding:8px 12px;border:1px solid rgba(255,255,255,.2);border-radius:18px;background:rgba(20,38,77,.94);box-shadow:0 8px 28px rgba(0,0,0,.35);backdrop-filter:blur(12px);}
   .osv-bottom-controls button{min-width:44px;height:44px;font-size:20px;}
   .osv-control-spacer{width:12px;border-inline-start:1px solid rgba(255,255,255,.25);height:28px;}
   .osv-msg{position:absolute;left:0;right:0;top:50%;text-align:center;color:#fff;font-size:15px;pointer-events:none;}
+  /* العارض و Offline Sheet بنفس عرض الصفحة الرئيسية (640px) */
+  .os-screen{align-items:center;}
+  .os-screen-panel{max-width:640px;box-shadow:0 0 24px rgba(0,0,0,.18);}
+  #osViewer{box-sizing:border-box;border-left:max(0px,calc((100vw - 640px) / 2)) solid var(--bg);border-right:max(0px,calc((100vw - 640px) / 2)) solid var(--bg);}
   @media(max-width:420px){.os-filter{font-size:11px;padding:9px 2px}.osv-bottom-controls{bottom:calc(8px + env(safe-area-inset-bottom));}}
 
 </style>
@@ -1367,6 +1374,8 @@
       </div>
     </div>
   </div>
+
+  <div id="osvBack" class="osv-back"><button id="osvResume" type="button">↩ رجوع للملف</button><button id="osvDrop" type="button" aria-label="Close">✕</button></div>
 
   <div id="osViewer">
     <div class="osv-searchbar">
@@ -4457,6 +4466,7 @@
 
   async function osvOpen(f, blob, initQ){
     const lib = await osLoadPdfJs();
+    osvDropSuspended();
     const token = ++osv.token;
     osv.svg = null; osvEl('osViewer').classList.remove('svgmode');
     osv.open = true; osv.q = (initQ || '').toLowerCase(); osv.hits = []; osv.cur = -1; osv.texts = []; osv.zoom = 1;
@@ -4555,10 +4565,17 @@
     const val = osvPicked;
     if(!val) return;
     window.getSelection().removeAllRanges();
-    osv.standalone = false;
     closePreviewModal();
-    osvClose(true);
-    try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
+    // الملف بيفضل مفتوح في الخلفية بنفس مكانه
+    const os = document.getElementById('offlineSheetOverlay');
+    osv.saved = { top: osvEl('osvScroll').scrollTop, left: osvEl('osvScroll').scrollLeft, standalone: osv.standalone, sheet: os.style.display !== 'none',
+      frameY: osv.svg ? osv.svg.ownerDocument.defaultView.scrollY : 0 };
+    osv.suspended = true; osv.standalone = false;
+    if(osv.svg) osv.svg.ownerDocument.getSelection().removeAllRanges();
+    osvHidePick();
+    osvEl('osViewer').style.display = 'none';
+    osvEl('osvBack').style.display = 'flex';
+    try{ history.pushState({ osvResults: 1 }, '', location.pathname + location.search); }catch(e){}
     osCloseModal();
     qInput.value = val;
     qClear.style.display = 'flex';
@@ -4566,7 +4583,36 @@
     window.scrollTo(0, 0);
   }
 
+  function osvResume(){
+    const sv = osv.saved;
+    if(!osv.suspended || !sv) return;
+    osv.suspended = false; osv.saved = null; osv.standalone = sv.standalone;
+    osvEl('osvBack').style.display = 'none';
+    searchSuggestions.style.display = 'none';
+    qInput.blur();
+    closePreviewModal();
+    if(sv.sheet){
+      document.getElementById('offlineSheetOverlay').style.display = 'flex';
+      document.body.style.overflow = 'hidden';
+    }
+    osvEl('osViewer').style.display = 'flex';
+    osvEl('osvScroll').scrollTop = sv.top;
+    osvEl('osvScroll').scrollLeft = sv.left;
+    if(osv.svg) osv.svg.ownerDocument.defaultView.scrollTo(0, sv.frameY);
+  }
+  // يقفل الملف المحفوظ نهائيًا
+  function osvDropSuspended(){
+    if(!osv.suspended) return;
+    osv.suspended = false; osv.saved = null;
+    osvEl('osvBack').style.display = 'none';
+    osvClose(true);
+  }
+
   (function osvInit(){
+    osvEl('osvResume').addEventListener('click', () => {
+      if(history.state && history.state.osvResults) history.back(); else osvResume();
+    });
+    osvEl('osvDrop').addEventListener('click', osvDropSuspended);
     let pickTm = null;
     document.addEventListener('selectionchange', () => { clearTimeout(pickTm); pickTm = setTimeout(() => osvReadSelection(), 250); });
     osvEl('osvPages').addEventListener('click', osvTapWord);
@@ -4598,6 +4644,7 @@
     // زر الرجوع مابيقفلش العارض - بنرجّع الحالة مكانها، والقفل من ✕ بس
     window.addEventListener('popstate', () => {
       if(osv.closing){ osv.closing = false; return; }
+      if(osv.suspended){ osvResume(); return; }
       if(osv.open){ try{ history.pushState({ osv: 1 }, ''); }catch(e){} }
     });
   })();
@@ -4614,6 +4661,7 @@
     const w = parseFloat(root.getAttribute('width')), h = parseFloat(root.getAttribute('height'));
     if(!root.getAttribute('viewBox') && w && h) root.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
     root.removeAttribute('width'); root.removeAttribute('height');
+    osvDropSuspended();
     const token = ++osv.token;
     osv.open = true; osv.doc = null; osv.svg = null; osv.zoom = 1; osv.q = ''; osv.hits = [];
     osvEl('osViewer').classList.add('svgmode');
