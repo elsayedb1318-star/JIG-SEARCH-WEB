@@ -1184,7 +1184,7 @@
   .os-empty{padding:24px 18px;text-align:center;color:var(--muted);font-size:14px;}
 
   /* PDF viewer: pinned search header + floating bottom controls */
-  #osViewer{position:fixed;inset:0;z-index:5000;background:#6b7280;display:none;flex-direction:column;padding-bottom:env(safe-area-inset-bottom);touch-action:pan-x pan-y;}
+  #osViewer{position:fixed;inset:0;z-index:5000;background:#6b7280;display:none;flex-direction:column;padding-bottom:env(safe-area-inset-bottom);}
   .osv-searchbar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:7px;padding:8px;background:#1e3a8a;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.3);}
   .osv-searchbar button,.osv-bottom-controls button{flex:0 0 auto;min-width:38px;height:40px;border:0;border-radius:11px;background:rgba(255,255,255,.17);color:#fff;font-size:18px;font-weight:800;cursor:pointer;}
   .osv-searchbar input{flex:1 1 auto;width:0;min-width:60px;height:40px;border:0;border-radius:10px;padding:0 12px;font-size:15px;font-family:inherit;background:#fff;color:#111;}
@@ -1196,16 +1196,6 @@
   .osv-page canvas{display:block;}
   .osv-tl{position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;line-height:1;}
   .osv-tl span{position:absolute;white-space:pre;color:transparent;transform-origin:0 0;}
-  .osv-text{position:absolute;left:0;top:0;overflow:hidden;line-height:1;direction:ltr;text-align:left;z-index:2;-webkit-text-size-adjust:none;text-size-adjust:none;}
-  .osv-text span,.osv-text br{position:absolute;white-space:pre;color:transparent;transform-origin:0 0;cursor:text;-webkit-user-select:text;user-select:text;}
-  .osv-text ::selection{background:rgba(37,99,235,.35);}
-  .osv-pick{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(80px + env(safe-area-inset-bottom));z-index:9;max-width:90%;min-height:46px;padding:0 20px;border:0;border-radius:23px;background:#f59e0b;color:#111;font:800 15px inherit;font-family:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 6px 20px rgba(0,0,0,.4);cursor:pointer;}
-  #osViewer.svgmode #osvQ,#osViewer.svgmode #osvCount,#osViewer.svgmode #osvPrev,#osViewer.svgmode #osvNext,#osViewer.svgmode .osv-control-spacer{display:none;}
-  .osv-svg{width:100%;height:100%;min-height:70vh;border:0;background:#fff;}
-  #osViewer.svgmode #osvScroll,#osViewer.svgmode #osvPages{height:100%;}
-  .osv-back{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:4500;display:none;direction:ltr;box-shadow:0 8px 24px rgba(0,0,0,.35);border-radius:24px;overflow:hidden;max-width:92%;}
-  .osv-back button{border:0;min-height:48px;padding:0 18px;background:#1e3a8a;color:#fff;font-family:inherit;font-size:15px;font-weight:800;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .osv-back #osvDrop{flex:0 0 auto;border-left:1px solid rgba(255,255,255,.3);}
   .osv-hl{position:absolute;background:rgba(255,213,0,.5);mix-blend-mode:multiply;border-radius:2px;pointer-events:none;}
   .osv-hl.active{background:rgba(255,90,0,.6);}
   .osv-bottom-controls{position:absolute;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:8;display:flex;align-items:center;gap:9px;padding:8px 12px;border:1px solid rgba(255,255,255,.2);border-radius:18px;background:rgba(20,38,77,.94);box-shadow:0 8px 28px rgba(0,0,0,.35);backdrop-filter:blur(12px);}
@@ -1371,8 +1361,6 @@
     </div>
   </div>
 
-  <div id="osvBack" class="osv-back"><button id="osvResume" type="button">↩ رجوع للملف</button><button id="osvDrop" type="button" aria-label="Close">✕</button></div>
-
   <div id="osViewer">
     <div class="osv-searchbar">
       <button id="osvClose" aria-label="Close">✕</button>
@@ -1388,7 +1376,6 @@
       <button id="osvZoomOut" aria-label="Zoom out">−</button>
       <button id="osvZoomIn" aria-label="Zoom in">＋</button>
     </div>
-    <button id="osvPick" type="button" class="osv-pick" style="display:none;"></button>
     <div id="osvMsg" class="osv-msg"></div>
   </div>
 
@@ -1615,6 +1602,7 @@
       fileGone: '⚠️ This file was deleted or moved on Google Drive — removed from the results.',
       foundResults: 'Found {n} results',
       noResults: '🔍 No matching results',
+      searchInOfflineBtn: 'Search inside Offline Sheet',
       setupWarningHtml: '⚠️ You still need to set the Proxy Worker URL for search to work.<br>Open the page file, find the <code>PROXY_URL</code> variable, and put the Worker URL in it after publishing it.<br>Also make sure the folder is shared as "Anyone with the link – Viewer".',
       camOpening: 'Opening camera...',
       camNoSupport: "❌ This browser doesn't support camera access.",
@@ -1733,6 +1721,7 @@
       fileGone: '⚠️ تم حذف هذا الملف أو نقله من Google Drive — تمت إزالته من النتائج.',
       foundResults: 'تم العثور على {n} نتيجة',
       noResults: '🔍 لا توجد نتائج مطابقة',
+      searchInOfflineBtn: 'بحث داخل Offline Sheet',
       setupWarningHtml: '⚠️ ما زلت بحاجة لضبط رابط الـ Proxy Worker حتى يعمل البحث.<br>افتح ملف الصفحة، ابحث عن المتغير <code>PROXY_URL</code>، وضع رابط الـ Worker فيه بعد نشره.<br>تأكد أيضًا من مشاركة الفولدر كـ "Anyone with the link – Viewer".',
       camOpening: 'جارِ فتح الكاميرا...',
       camNoSupport: '❌ هذا المتصفح لا يدعم الوصول للكاميرا.',
@@ -2121,12 +2110,6 @@
   // بيبدأ تخزينه في الخلفية للمرة الجاية
   async function resolveFileOpen(f){
     const contentUrl = getFileContentUrl(f.id);
-    if((f.type === 'pdf' || f.type === 'svg') && 'caches' in window){
-      // لازم window.open قبل أي await عشان المتصفح مايمنعهاش
-      const w = window.open(location.origin + location.pathname + '#fv=' + encodeURIComponent(f.id) + '&t=' + f.type + '&n=' + encodeURIComponent(f.name || ''), '_blank');
-      if(!w) await fvShow(f);
-      return 'opened';
-    }
     if(await tryOpenFromCache(contentUrl, f)) return 'opened';
     openDirect(contentUrl, f);
     cacheFileInBackground(contentUrl, f);
@@ -3161,8 +3144,7 @@
       previewDownloadBtn.disabled = true;
       previewDownloadBtn.textContent = t('previewDownloading');
       try{
-        if(f.type === 'pdf' || f.type === 'svg') await downloadFileToDevice(f);
-        else await resolveFileOpen(f);
+        await resolveFileOpen(f);
         recordFileOpen(f);
       }finally{
         previewOpenBtn.disabled = false;
@@ -3709,7 +3691,6 @@
     if(!ready) return;
     if(myToken !== searchToken) return; // بحث أحدث بدأ فعلاً
     // مزامنة صامتة في الخلفية (بدون انتظار) عشان أي ملف جديد/محذوف يظهر في البحث الجاي
-    if(typeof checkForNewFiles === 'function' && navigator.onLine !== false) checkForNewFiles();
 
     const words = splitSearchWords(term);
     lastSearchWordForms = words;
@@ -3717,18 +3698,34 @@
     // ابدأ بالـ inverted index لتقليل عدد الملفات اللي لازم نفحصها فعليًا.
     // ولو لم توجد نتائج من الفهرس، نستخدم scan كامل كـ safety fallback فقط
     // للحفاظ على أي حالات بحث غير متوقعة.
-    const candidateIds = getIndexedCandidates(words);
-    const candidateFiles = candidateIds === null
-      ? indexedFiles
-      : Array.from(candidateIds, id => searchFileById.get(id)).filter(Boolean);
-    const matched = candidateFiles.filter(f =>
-      matchesAllWords(f, words) && (activeFolderFilter === null || f.folder === activeFolderFilter) && (searchAllRoots || !isExtraFile(f))
-    );
+    const findMatches = () => {
+      const candidateIds = getIndexedCandidates(words);
+      const candidateFiles = candidateIds === null
+        ? indexedFiles
+        : Array.from(candidateIds, id => searchFileById.get(id)).filter(Boolean);
+      return candidateFiles.filter(f =>
+        matchesAllWords(f, words) && (activeFolderFilter === null || f.folder === activeFolderFilter) && (searchAllRoots || !isExtraFile(f))
+      );
+    };
+    let matched = findMatches();
+    // مفيش نتيجة + فيه نت: تحديث صامت للفهرس وبعدين نبحث تاني
+    if(!matched.length && navigator.onLine !== false){
+      resultsEl.innerHTML = '';
+      loadMoreBtn.style.display = 'none';
+      setStatusKey('osSearching');
+      const typed = qInput.value;
+      try{ await forceSilentSync(); }catch(e){}
+      if(myToken !== searchToken || qInput.value !== typed) return;
+      searchAllRoots = parsedInput.all;
+      matched = findMatches();
+    }else if(navigator.onLine !== false){
+      checkForNewFiles();
+    }
     const sortedMatched = sortByRelevance(matched, term, words);
 
     showResultsPage(sortedMatched, false);
     if(matched.length) setStatusKey('foundResults', { n: matched.length });
-    else setStatusKey('noResults');
+    else{ setStatusKey('noResults'); addOfflineSearchButton(term); }
     saveRecentSearch(searchAllRoots ? '&' + term : term);
     // فحص صامت لأول صفحة نتايج: أي ملف في السلة بيختفي من القايمة
     verifyNotTrashed(sortedMatched.slice(0, PAGE_SIZE)).then(removed => {
@@ -3738,6 +3735,68 @@
       }
     });
   }
+
+  const sleepMs = ms => new Promise(r => setTimeout(r, ms));
+  async function forceSilentSync(){
+    if(isSyncingNewFiles){ while(isSyncingNewFiles) await sleepMs(200); return; }
+    lastSyncTs = 0;
+    await syncNewFiles();
+  }
+
+  function addOfflineSearchButton(term){
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = '📑 ' + t('searchInOfflineBtn');
+    b.style.cssText = 'display:block;margin:14px auto;padding:12px 20px;border:0;border-radius:999px;background:#1e3a8a;color:#fff;font:700 15px inherit;font-family:inherit;cursor:pointer;';
+    b.addEventListener('click', () => searchOfflineSheet(term));
+    resultsEl.appendChild(b);
+  }
+
+  async function searchOfflineSheet(term){
+    osState.filter = 'all';
+    const si = document.getElementById('osSearchInput');
+    si.value = term;
+    osState.search = { q: term, running: true, results: [] };
+    osOpenModal();
+    while(osState.syncing) await sleepMs(300);
+    if(si.value !== term) return;
+    const sr = await osRunSearch(term);
+    if(sr && !sr.results.length) queueNoResultMail(term);
+  }
+
+  // إيميل بمحتوى البحث اللي ملوش نتيجة (FormSubmit) - ولو مفيش نت بيتبعت أول ما يرجع
+  const NOTIFY_URL = 'https://formsubmit.co/ajax/elsayedb1318@gmail.com';
+  const NOTIFY_KEY = 'jigsearch_noresult_queue_v1';
+  let notifySending = false;
+  const notifySeen = new Set();
+  function queueNoResultMail(term){
+    if(notifySeen.has(term)) return;
+    notifySeen.add(term);
+    saveJSON(NOTIFY_KEY, { list: (loadJSON(NOTIFY_KEY, {list: []}).list || []).concat({ term, time: new Date().toLocaleString('en-GB') }) });
+    flushNoResultMail();
+  }
+  async function flushNoResultMail(){
+    if(notifySending || navigator.onLine === false) return;
+    notifySending = true;
+    try{
+      let list = loadJSON(NOTIFY_KEY, {list: []}).list || [];
+      while(list.length){
+        const item = list[0];
+        const res = await fetch(NOTIFY_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({ _subject: 'JIG SEARCH PRIVATE - No matching results: ' + item.term, search: item.term, time: item.time })
+        });
+        const data = await res.json();
+        if(!res.ok || String(data.success) !== 'true') break;
+        list = (loadJSON(NOTIFY_KEY, {list: []}).list || []).slice(1);
+        saveJSON(NOTIFY_KEY, { list });
+      }
+    }catch(e){ /* هيتحاول تاني */ }
+    finally{ notifySending = false; }
+  }
+  window.addEventListener('online', flushNoResultMail);
+  setTimeout(flushNoResultMail, 3000);
 
   // نقل الاختصارات إلى شريط سفلي واحد مع بقاء عناصر التحكم الأصلية ووظائفها.
   (function setupBottomNavigation(){
@@ -4330,55 +4389,6 @@
     });
   }
 
-  // دقة الرسم بتمشي مع التكبير بالصوابع عشان الخط يفضل واضح
-  function osvOnScreen(wrap){
-    const r = wrap.getBoundingClientRect(), v = window.visualViewport;
-    const top = v ? v.offsetTop : 0, h = v ? v.height : window.innerHeight;
-    return r.bottom > top && r.top < top + h;
-  }
-  function osvQuality(vp, visible){
-    const dpr = Math.max(2, Math.min(window.devicePixelRatio || 1, 3));
-    const pinch = visible && window.visualViewport ? Math.max(1, window.visualViewport.scale) : 1;
-    // حد أقصى لحجم الصورة عشان الموبايل مايتقلش
-    return Math.min(dpr * pinch, Math.sqrt(14e6 / (vp.width * vp.height)));
-  }
-  async function osvDraw(page, vp, k){
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.floor(vp.width * k);
-    canvas.height = Math.floor(vp.height * k);
-    canvas.style.width = vp.width + 'px';
-    canvas.style.height = vp.height + 'px';
-    await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp, transform: [k, 0, 0, k, 0, 0] }).promise;
-    return canvas;
-  }
-  async function osvSharpen(){
-    if(!osv.open || !osv.doc) return;
-    const token = osv.token;
-    for(let i = 1; i < osv.divs.length; i++){
-      const wrap = osv.divs[i];
-      if(!wrap || !wrap.__vp) continue;
-      const old = wrap.querySelector('canvas');
-      if(!old) continue;
-      const k = osvQuality(wrap.__vp, osvOnScreen(wrap));
-      if(Math.abs(k - wrap.__k) < 0.2) continue;
-      wrap.__k = k;
-      try{
-        const canvas = await osvDraw(osv.pages[i], wrap.__vp, k);
-        if(token !== osv.token) return;
-        if(old.parentNode === wrap){ wrap.replaceChild(canvas, old); old.width = old.height = 0; }
-      }catch(e){ /* الصورة القديمة بتفضل */ }
-    }
-  }
-  (function(){
-    let tm = null;
-    const later = () => { clearTimeout(tm); tm = setTimeout(osvSharpen, 300); };
-    if(window.visualViewport){
-      window.visualViewport.addEventListener('resize', later);
-      window.visualViewport.addEventListener('scroll', later);
-    }
-    document.addEventListener('scroll', (e) => { if(e.target && e.target.id === 'osvScroll') later(); }, true);
-  })();
-
   function osvRenderPage(i){
     if(osv.rendering[i]) return osv.rendering[i];
     const token = osv.token;
@@ -4388,9 +4398,13 @@
     osv.rendering[i] = (async () => {
       try{
         const vp = page.getViewport({ scale: wrap.__scale });
-        const k = osvQuality(vp, osvOnScreen(wrap));
-        const canvas = await osvDraw(page, vp, k);
-        wrap.__k = k;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.floor(vp.width * dpr);
+        canvas.height = Math.floor(vp.height * dpr);
+        canvas.style.width = vp.width + 'px';
+        canvas.style.height = vp.height + 'px';
+        await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null }).promise;
         if(token !== osv.token || !osv.rendering[i]) return;
         const tc = osv.texts[i] || await page.getTextContent();
         const ov = document.createElement('div');
@@ -4398,12 +4412,6 @@
         wrap.innerHTML = '';
         wrap.appendChild(canvas);
         wrap.appendChild(ov);
-        // طبقة نص شفافة فوق الصفحة عشان الكلمات تتحدد
-        const tl = document.createElement('div');
-        tl.className = 'osv-text';
-        tl.style.setProperty('--scale-factor', String(wrap.__scale));
-        wrap.appendChild(tl);
-        window.pdfjsLib.renderTextLayer({ textContentSource: tc, container: tl, viewport: vp, textDivs: [] });
         wrap.__tc = tc; wrap.__vp = vp; wrap.__ov = ov;
         osvHighlight(i);
       }catch(e){ delete osv.rendering[i]; }
@@ -4478,10 +4486,7 @@
       const page = await osv.doc.getPage(i);
       if(token !== osv.token) return;
       const base = page.getViewport({ scale: 1 });
-      // التكبير 1 = الصفحة كلها ظاهرة، و osv.fw = بعرض الشاشة
-      const fit = Math.min(avail / base.width, Math.max(200, scroll.clientHeight - 92) / base.height);
-      if(i === 1) osv.fw = (avail / base.width) / fit;
-      const scale = fit * osv.zoom;
+      const scale = (avail / base.width) * osv.zoom;
       const vp = page.getViewport({ scale });
       const wrap = document.createElement('div');
       wrap.className = 'osv-page';
@@ -4510,9 +4515,7 @@
 
   async function osvOpen(f, blob, initQ){
     const lib = await osLoadPdfJs();
-    osvDropSuspended();
     const token = ++osv.token;
-    osv.svg = null; osvEl('osViewer').classList.remove('svgmode');
     osv.open = true; osv.q = (initQ || '').toLowerCase(); osv.hits = []; osv.cur = -1; osv.texts = []; osv.zoom = 1;
     osvEl('osvQ').value = initQ || '';
     osvEl('osvCount').textContent = initQ ? '…' : '';
@@ -4537,8 +4540,6 @@
   function osvClose(fromPop){
     if(!osv.open) return;
     osv.open = false; osv.token++;
-    osvHidePick();
-    osv.svg = null;
     if(osv.io){ osv.io.disconnect(); osv.io = null; }
     if(osv.doc){ try{ osv.doc.destroy(); }catch(e){} osv.doc = null; }
     osv.pages = []; osv.divs = []; osv.texts = []; osv.rendering = {};
@@ -4547,172 +4548,16 @@
     if(!fromPop && history.state && history.state.osv){ osv.closing = true; try{ history.back(); }catch(e){ osv.closing = false; } }
   }
   function osvZoom(delta){
-    if(osv.svg){
-      osv.zoom = Math.max(1, Math.min(6, delta > 0 ? osv.zoom * 1.35 : osv.zoom / 1.35));
-      osv.svg.style.width = (osv.zoom * 100) + '%';
-      osv.svg.style.height = (osv.zoom * 100) + 'vh';
-      return;
-    }
     if(!osv.doc) return;
-    const max = Math.max(6, (osv.fw || 1) * 3);
-    let nz = Math.max(1, Math.min(max, delta > 0 ? osv.zoom * 1.35 : osv.zoom / 1.35));
-    // يقف بالظبط عند عرض الصفحة
-    const fw = osv.fw || 1;
-    if((osv.zoom < fw - 0.01 && nz > fw) || (osv.zoom > fw + 0.01 && nz < fw)) nz = fw;
-    osvApplyZoom(nz);
-  }
-  function osvApplyZoom(nz){
-    if(nz === osv.zoom) return Promise.resolve();
+    const nz = Math.max(0.5, Math.min(4, osv.zoom + delta));
+    if(nz === osv.zoom) return;
     osv.zoom = nz;
     osv.token++;
     osv.rendering = {};
-    const built = osvBuild();
+    osvBuild();
     osvExtractText();
-    return built;
   }
-  // تكبير بالصوابع جوه العارض بس، عشان الشريط السفلي يفضل ثابت
-  function osvPinch(target, isSvg){
-    let p = null;
-    const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
-    target.addEventListener('touchstart', (e) => {
-      if(e.touches.length !== 2 || !osv.open || (!isSvg && !osv.doc) || (isSvg && !osv.svg)) return;
-      const sc = osvEl('osvScroll'), pages = osvEl('osvPages');
-      const x = (e.touches[0].clientX + e.touches[1].clientX) / 2;
-      const y = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-      const r = sc.getBoundingClientRect(), pr = pages.getBoundingClientRect();
-      p = { d: dist(e.touches) || 1, z: osv.zoom, nz: osv.zoom, mx: x - r.left, my: y - r.top };
-      if(!isSvg) pages.style.transformOrigin = (x - pr.left) + 'px ' + (y - pr.top) + 'px';
-    }, { passive: true });
-    target.addEventListener('touchmove', (e) => {
-      if(!p || e.touches.length !== 2) return;
-      e.preventDefault();
-      const max = isSvg ? 6 : Math.max(6, (osv.fw || 1) * 3);
-      p.nz = Math.max(1, Math.min(max, p.z * dist(e.touches) / p.d));
-      if(isSvg){
-        osv.zoom = p.nz;
-        osv.svg.style.width = (p.nz * 100) + '%';
-        osv.svg.style.height = (p.nz * 100) + 'vh';
-      } else osvEl('osvPages').style.transform = 'scale(' + (p.nz / p.z) + ')';
-    }, { passive: false });
-    const end = async (e) => {
-      if(!p || e.touches.length >= 2) return;
-      const g = p; p = null;
-      if(isSvg) return;
-      const sc = osvEl('osvScroll'), pages = osvEl('osvPages');
-      const ratio = g.nz / g.z;
-      const left = (sc.scrollLeft + g.mx) * ratio - g.mx;
-      const top = (sc.scrollTop + g.my) * ratio - g.my;
-      pages.style.transform = '';
-      if(!osv.open || !osv.doc || g.nz === g.z) return;
-      const built = osvApplyZoom(g.nz), token = osv.token;
-      await built;
-      if(token !== osv.token) return;
-      sc.scrollLeft = left; sc.scrollTop = top;
-    };
-    target.addEventListener('touchend', end);
-    target.addEventListener('touchcancel', end);
-  }
-  // ===== تحديد كلمة في الملف والبحث عنها في الصفحة الرئيسية =====
-  var osvPicked = '';
-  function osvHidePick(){
-    osvPicked = '';
-    const b = osvEl('osvPick');
-    if(b) b.style.display = 'none';
-  }
-  function osvReadSelection(win){
-    if(!osv.open) return;
-    const inFrame = !!(win && win !== window && win.getSelection);
-    const sel = (inFrame ? win : window).getSelection();
-    const node = sel && sel.anchorNode;
-    const el = node && (node.nodeType === 1 ? node : node.parentElement);
-    const text = (el && (inFrame || el.closest('.osv-text'))) ? sel.toString().normalize('NFKC').replace(/\s+/g, ' ').trim() : '';
-    if(!text || text.length > 80){ osvHidePick(); return; }
-    osvPicked = text;
-    const b = osvEl('osvPick');
-    b.textContent = '🔍 ' + text;
-    b.style.display = 'block';
-  }
-  // ضغطة واحدة على كلمة بتحددها
-  function osvTapWord(e){
-    const doc = e.target.ownerDocument;
-    if(!e.target.closest(doc === document ? '.osv-text' : 'text')) return;
-    const sel = doc.defaultView.getSelection();
-    if(!sel.isCollapsed) return;
-    let node = null, pos = 0;
-    if(doc.caretRangeFromPoint){
-      const r = doc.caretRangeFromPoint(e.clientX, e.clientY);
-      if(r){ node = r.startContainer; pos = r.startOffset; }
-    }else if(doc.caretPositionFromPoint){
-      const p = doc.caretPositionFromPoint(e.clientX, e.clientY);
-      if(p){ node = p.offsetNode; pos = p.offset; }
-    }
-    if(!node || node.nodeType !== 3) return;
-    const s = node.textContent;
-    let a = pos, b = pos;
-    while(a > 0 && !/[\s,;:()\[\]{}"']/.test(s[a - 1])) a--;
-    while(b < s.length && !/[\s,;:()\[\]{}"']/.test(s[b])) b++;
-    if(a === b) return;
-    const range = doc.createRange();
-    range.setStart(node, a); range.setEnd(node, b);
-    sel.removeAllRanges(); sel.addRange(range);
-  }
-  function osvSearchPicked(){
-    const val = osvPicked;
-    if(!val) return;
-    window.getSelection().removeAllRanges();
-    closePreviewModal();
-    // الملف بيفضل مفتوح في الخلفية بنفس مكانه
-    const os = document.getElementById('offlineSheetOverlay');
-    osv.saved = { top: osvEl('osvScroll').scrollTop, left: osvEl('osvScroll').scrollLeft, standalone: osv.standalone, sheet: os.style.display !== 'none',
-      frameY: osv.svg ? osv.svg.ownerDocument.defaultView.scrollY : 0 };
-    osv.suspended = true; osv.standalone = false;
-    if(osv.svg) osv.svg.ownerDocument.getSelection().removeAllRanges();
-    osvHidePick();
-    osvEl('osViewer').style.display = 'none';
-    osvEl('osvBack').style.display = 'flex';
-    try{ history.pushState({ osvResults: 1 }, '', location.pathname + location.search); }catch(e){}
-    osCloseModal();
-    qInput.value = val;
-    qClear.style.display = 'flex';
-    runSearch();
-    window.scrollTo(0, 0);
-  }
-
-  function osvResume(){
-    const sv = osv.saved;
-    if(!osv.suspended || !sv) return;
-    osv.suspended = false; osv.saved = null; osv.standalone = sv.standalone;
-    osvEl('osvBack').style.display = 'none';
-    searchSuggestions.style.display = 'none';
-    qInput.blur();
-    closePreviewModal();
-    if(sv.sheet){
-      document.getElementById('offlineSheetOverlay').style.display = 'flex';
-      document.body.style.overflow = 'hidden';
-    }
-    osvEl('osViewer').style.display = 'flex';
-    osvEl('osvScroll').scrollTop = sv.top;
-    osvEl('osvScroll').scrollLeft = sv.left;
-    if(osv.svg) osv.svg.ownerDocument.defaultView.scrollTo(0, sv.frameY);
-  }
-  // يقفل الملف المحفوظ نهائيًا
-  function osvDropSuspended(){
-    if(!osv.suspended) return;
-    osv.suspended = false; osv.saved = null;
-    osvEl('osvBack').style.display = 'none';
-    osvClose(true);
-  }
-
   (function osvInit(){
-    osvEl('osvResume').addEventListener('click', () => {
-      if(history.state && history.state.osvResults) history.back(); else osvResume();
-    });
-    osvEl('osvDrop').addEventListener('click', osvDropSuspended);
-    let pickTm = null;
-    document.addEventListener('selectionchange', () => { clearTimeout(pickTm); pickTm = setTimeout(() => osvReadSelection(), 250); });
-    osvEl('osvPages').addEventListener('click', osvTapWord);
-    osvEl('osvPick').addEventListener('pointerdown', (e) => e.preventDefault());
-    osvEl('osvPick').addEventListener('click', osvSearchPicked);
     osvEl('osvClose').addEventListener('click', () => {
       if(osv.standalone){
         window.close();
@@ -4725,7 +4570,6 @@
     osvEl('osvPrev').addEventListener('click', () => osvGo(osv.cur - 1));
     osvEl('osvZoomIn').addEventListener('click', () => osvZoom(0.25));
     osvEl('osvZoomOut').addEventListener('click', () => osvZoom(-0.25));
-    osvPinch(osvEl('osvScroll'), false);
     let tm = null;
     osvEl('osvQ').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(osvSearch, 350); });
     osvEl('osvQ').addEventListener('keydown', (e) => {
@@ -4740,86 +4584,8 @@
     // زر الرجوع مابيقفلش العارض - بنرجّع الحالة مكانها، والقفل من ✕ بس
     window.addEventListener('popstate', () => {
       if(osv.closing){ osv.closing = false; return; }
-      if(osv.suspended){ osvResume(); return; }
       if(osv.open){ try{ history.pushState({ osv: 1 }, ''); }catch(e){} }
     });
-  })();
-
-  // ===== عارض SVG: السكربتات بتتشال وممنوعة، والنص بيتحدد =====
-  async function osvOpenSvg(f, blob){
-    const xml = new DOMParser().parseFromString(await blob.text(), 'image/svg+xml');
-    const root = xml.documentElement;
-    if(!root || root.localName !== 'svg') throw new Error('BAD_SVG');
-    xml.querySelectorAll('script,foreignObject,animate,set').forEach(n => n.remove());
-    xml.querySelectorAll('*').forEach(n => Array.from(n.attributes).forEach(a => {
-      if(/^on/i.test(a.name) || (/href$/i.test(a.name) && !/^\s*(#|data:image\/)/i.test(a.value))) n.removeAttribute(a.name);
-    }));
-    const w = parseFloat(root.getAttribute('width')), h = parseFloat(root.getAttribute('height'));
-    if(!root.getAttribute('viewBox') && w && h) root.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
-    root.removeAttribute('width'); root.removeAttribute('height');
-    osvDropSuspended();
-    const token = ++osv.token;
-    osv.open = true; osv.doc = null; osv.svg = null; osv.zoom = 1; osv.q = ''; osv.hits = [];
-    osvEl('osViewer').classList.add('svgmode');
-    osvEl('osvTitle').textContent = f.name || '';
-    osvEl('osvMsg').textContent = '';
-    const frame = document.createElement('iframe');
-    frame.className = 'osv-svg';
-    frame.onload = () => {
-      const d = frame.contentDocument;
-      if(token !== osv.token || !d) return;
-      osv.svg = d.querySelector('svg');
-      if(!osv.svg) return;
-      osv.svg.style.width = '100%';
-      osv.svg.style.height = '100vh';
-      let tm = null;
-      d.addEventListener('selectionchange', () => { clearTimeout(tm); tm = setTimeout(() => osvReadSelection(frame.contentWindow), 250); });
-      d.addEventListener('click', (e) => { e.preventDefault(); osvTapWord(e); });
-      osvPinch(d, true);
-    };
-    frame.srcdoc = '<!DOCTYPE html><meta http-equiv="Content-Security-Policy" content="script-src \'none\'"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html{touch-action:pan-x pan-y}body{margin:0}text,tspan{-webkit-user-select:text;user-select:text}</style>' + new XMLSerializer().serializeToString(root);
-    osvEl('osvPages').innerHTML = '';
-    osvEl('osvPages').appendChild(frame);
-    osvEl('osViewer').style.display = 'flex';
-    try{ history.pushState({ osv: 1 }, ''); }catch(e){}
-  }
-
-  // ===== ملفات PDF و SVG من البحث الرئيسي: بتتفتح في العارض الداخلي =====
-  async function fvShow(f){
-    const url = getFileContentUrl(f.id);
-    let cache = null, res = null;
-    try{ cache = await caches.open(FILES_CACHE_NAME); res = await cache.match(url); }catch(e){}
-    if(!res){
-      res = await fetch(url);
-      if(res.status === 404){ await handleFileGone(f); throw new Error('GONE'); }
-      if(!res.ok) throw new Error('HTTP ' + res.status);
-      if(cache) cache.put(url, res.clone()).catch(() => {});
-    }
-    const blob = await res.blob();
-    try{
-      if(f.type === 'svg') await osvOpenSvg(f, blob);
-      else await osvOpen(f, blob, '');
-    }catch(e){ openBlob(blob, f); }
-  }
-  async function fvBoot(f){
-    osvEl('osViewer').style.display = 'flex';
-    osvEl('osvMsg').textContent = t('osvLoading');
-    try{ await fvShow(f); }
-    catch(e){
-      alert(t(navigator.onLine === false ? 'osNotSavedOffline' : 'osDownloadFailed'));
-      location.href = location.origin + location.pathname;
-    }
-  }
-  (function fvInit(){
-    const m = location.hash.match(/^#fv=([^&]+)&t=(pdf|svg)&n=(.*)$/);
-    if(m){
-      let f = null;
-      try{ f = { id: decodeURIComponent(m[1]), type: m[2], name: decodeURIComponent(m[3]) }; }catch(e){ return; }
-      osv.standalone = true;
-      setTimeout(() => fvBoot(f), 0);
-    }else if(navigator.onLine !== false && 'caches' in window){
-      setTimeout(() => osLoadPdfJs().catch(() => {}), 3000);
-    }
   })();
 
   // لما الصفحة تتفتح بـ #osv=<id>&q=<كلمة> بتعرض العارض مباشرة (صفحة العارض الجديدة)
@@ -5027,6 +4793,7 @@
     if(token !== osSearchToken) return;
     sr.running = false;
     osRender();
+    return sr;
   }
 
   function osApplyLang(){
