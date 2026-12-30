@@ -1865,7 +1865,6 @@
       // عند الضغط على "تحديث الفهرس" نعيد بناء الفهرس بالكامل مرة واحدة
       // ونمسح النسخة القديمة من التخزين، لضمان اختفاء الملفات المحذوفة
       // أو المنقولة خارج المجلدات المفهرسة.
-      setStatusKey('smartRefreshRunning');
       if(navigator.onLine !== false){
         await rebuildIndexWeekly(true);
       }else if(!allFolderIds || !indexedFiles){
@@ -1874,6 +1873,8 @@
     }catch(e){
       if(navigator.onLine === false && indexedFiles) updateOfflineIndicator();
     }
+    // لو المستخدم بيبحث: تحديث الصفحة يستنى لحد ما يخلص البحث
+    while(qInput.value.trim() || osv.open || (osState.search && osState.search.running)) await sleepMs(1000);
     try{ sessionStorage.setItem(DEEP_REFRESH_KEY, '1'); }catch(e){}
     deepReloadPage();
   }
@@ -2965,16 +2966,19 @@
     const prevFolderIds = allFolderIds;
     const prevIndexedFiles = indexedFiles;
     const prevStatusKey = lastStatusKey, prevStatusParams = lastStatusParams, prevStatusIsError = lastStatusIsError;
-    setStatusKey('indexPreparing');
-    setLoading(true);
-    skeletonLoader.style.display = 'flex';
+    const silent = !!(prevFolderIds && prevIndexedFiles);
+    if(!silent){
+      setStatusKey('indexPreparing');
+      setLoading(true);
+      skeletonLoader.style.display = 'flex';
+    }
     try{
       skippedFolderCount = 0;
       skippedByCategory = { permission: 0, network: 0, server: 0, unknown: 0 };
       consecutiveRateErrors = 0;
       CRAWL_CONCURRENCY = CRAWL_CONCURRENCY_DEFAULT;
       const result = await crawlAllFoldersAndFiles(MAIN_ROOT_FOLDER_ID, (folderCount, fileCount, level) => {
-        setStatusKey('indexingProgress', { folders: folderCount, files: fileCount, level: level });
+        if(!silent) setStatusKey('indexingProgress', { folders: folderCount, files: fileCount, level: level });
       });
       allFolderIds = result.folderIds;
       indexedFiles = rebuildSearchIndex(result.files);
@@ -2991,7 +2995,7 @@
         if(skippedByCategory.unknown) parts.push(t('skipNoteUnknown', { n: skippedByCategory.unknown }));
         note = t('skipNoteWrap', { count: skippedFolderCount, parts: parts.join(t('listJoiner')) });
       }
-      setStatusKey('indexedDone', { folders: allFolderIds.length, files: indexedFiles.length, note: note });
+      if(!silent) setStatusKey('indexedDone', { folders: allFolderIds.length, files: indexedFiles.length, note: note });
     }catch(err){
       // لو كان عندنا فهرس شغال (قديم) قبل المحاولة دي، نسيبه شغال زي ما هو
       // بدل ما نمسحه - المستخدم يقدر يفضل يدوّر حتى لو تحديث الفهرس فشل.
@@ -3003,15 +3007,17 @@
         // المحاولة دي (تاريخ آخر فهرسة) بدل ما تفضل عالقة على "جارِ الفهرسة"
         allFolderIds = prevFolderIds;
         indexedFiles = prevIndexedFiles;
-        if(prevStatusKey) setStatusKey(prevStatusKey, prevStatusParams, prevStatusIsError);
+        if(!silent && prevStatusKey) setStatusKey(prevStatusKey, prevStatusParams, prevStatusIsError);
       }else{
         allFolderIds = null;
         indexedFiles = null;
         setStatusKey(errorStatusKey(err), errorStatusParams(err), true);
       }
     }finally{
-      setLoading(false);
-      skeletonLoader.style.display = 'none';
+      if(!silent){
+        setLoading(false);
+        skeletonLoader.style.display = 'none';
+      }
     }
     return !!(allFolderIds && indexedFiles);
   }
@@ -3707,26 +3713,28 @@
         matchesAllWords(f, words) && (activeFolderFilter === null || f.folder === activeFolderFilter) && (searchAllRoots || !isExtraFile(f))
       );
     };
-    let matched = findMatches();
-    // مفيش نتيجة + فيه نت: تحديث صامت للفهرس وبعدين نبحث تاني
-    if(!matched.length && navigator.onLine !== false){
-      resultsEl.innerHTML = '';
-      loadMoreBtn.style.display = 'none';
-      setStatusKey('osSearching');
-      const typed = qInput.value;
-      try{ await forceSilentSync(); }catch(e){}
-      if(myToken !== searchToken || qInput.value !== typed) return;
-      searchAllRoots = parsedInput.all;
-      matched = findMatches();
-    }else if(navigator.onLine !== false){
-      checkForNewFiles();
-    }
+    const matched = findMatches();
     const sortedMatched = sortByRelevance(matched, term, words);
 
     showResultsPage(sortedMatched, false);
     if(matched.length) setStatusKey('foundResults', { n: matched.length });
     else{ setStatusKey('noResults'); addOfflineSearchButton(term); }
     saveRecentSearch(searchAllRoots ? '&' + term : term);
+    // بعد ظهور النتيجة: تحديث صامت للفهرس في الخلفية، ولو النتيجة اتغيرت تتحدث
+    if(navigator.onLine !== false){
+      const typed = qInput.value;
+      const shownKey = matched.map(f => f.id + f.name).sort().join('|');
+      forceSilentSync().then(() => {
+        if(myToken !== searchToken || qInput.value !== typed || activeHomeTab) return;
+        searchAllRoots = parsedInput.all;
+        const fresh = findMatches();
+        if(fresh.map(f => f.id + f.name).sort().join('|') === shownKey) return;
+        lastSearchWordForms = words;
+        showResultsPage(sortByRelevance(fresh, term, words), false);
+        if(fresh.length) setStatusKey('foundResults', { n: fresh.length });
+        else { setStatusKey('noResults'); addOfflineSearchButton(term); }
+      }).catch(() => {});
+    }
     // فحص صامت لأول صفحة نتايج: أي ملف في السلة بيختفي من القايمة
     verifyNotTrashed(sortedMatched.slice(0, PAGE_SIZE)).then(removed => {
       if(removed && myToken === searchToken){
@@ -5344,7 +5352,7 @@
       if(Date.now() - cached.ts < INDEX_REBUILD_INTERVAL_MS) return;
       try{ localStorage.setItem(AUTO_REBUILD_ATTEMPT_KEY, String(Date.now())); }catch(e){}
       const ok = await rebuildIndexWeekly(true);
-      if(ok && (document.visibilityState === 'hidden' || !qInput.value.trim())){
+      if(ok && (document.visibilityState === 'hidden' || !qInput.value.trim()) && !(osState.search && osState.search.running) && !osv.open){
         try{ sessionStorage.setItem(DEEP_REFRESH_KEY, '1'); }catch(e){}
         deepReloadPage();
       }
@@ -5382,7 +5390,7 @@
       window.location.reload();
     };
     const tryApplyUpdate = () => {
-      if(!updatePending || reloading) return;
+      if(!updatePending || reloading || (osState.search && osState.search.running) || osv.open) return;
       if(document.visibilityState === 'hidden' || !qInput.value.trim()) doSilentReload();
     };
     navigator.serviceWorker.addEventListener('controllerchange', () => {
