@@ -1329,6 +1329,19 @@ html.dark .spare-location-empty{color:#bdc9d8}
 }
 .spare-index-title{display:block;font-weight:800;font-size:1.02em;line-height:1.35;margin-bottom:5px;color:var(--text-color,var(--text,#1f2937));overflow-wrap:anywhere}
 html.dark .spare-index-title{color:#9bc6ff}
+/* نتائج القطع: العنوان في سطر، و Site + Location في سطر */
+.spare-index-result .spare-index-details{display:flex;flex-wrap:nowrap;flex-direction:row;flex-wrap:wrap;gap:8px;min-width:0;}
+.spare-index-result .spare-index-title,.osv-result .sp-title{flex:0 0 100%;display:block;margin:0;font-size:clamp(14px,4.2vw,17px);font-weight:800;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#1e3a8a;direction:ltr;text-align:left;}
+.spare-index-result .spare-index-field,.osv-result .sp-field{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:9px;font-size:clamp(12px,3.6vw,14px);white-space:nowrap;direction:ltr;}
+.spare-index-result .spare-index-field em,.osv-result .sp-field em{font-style:normal;font-weight:600;opacity:.8;color:inherit;}
+.spare-index-result .spare-index-field b,.osv-result .sp-field b{font-weight:800;color:inherit;}
+.spare-index-result .spare-index-site,.osv-result .sp-site{background:#e6f6ec;color:#157043;}
+.spare-index-result .spare-index-location,.osv-result .sp-loc{background:#fff1e0;color:#a6530a;}
+.osv-result .sp-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;direction:ltr;}
+.osv-result .sp-title{width:100%;}
+html.dark .spare-index-result .spare-index-title,html.dark .osv-result .sp-title{color:#9bc6ff;}
+html.dark .spare-index-result .spare-index-site,html.dark .osv-result .sp-site{background:#173d31;color:#a9e8c3;}
+html.dark .spare-index-result .spare-index-location,html.dark .osv-result .sp-loc{background:#49321f;color:#ffd0a0;}
 </style>
 
 </head>
@@ -4857,8 +4870,14 @@ html.dark .spare-index-title{color:#9bc6ff}
       panel = el('div', 'osv-panel');
       const list = el('div', 'osv-panel-list');
       matches.slice(0, 100).forEach(x => {
-        const row = el('div', 'osv-result', x.title);
-        row.appendChild(el('small', '', 'Site: ' + x.site + '  |  Location: ' + x.location));
+        const row = el('div', 'osv-result');
+        const line = el('div', 'sp-row');
+        [['Site:', x.site, 'sp-site'], ['Location:', x.location, 'sp-loc']].forEach(([k, v, c]) => {
+          const f = el('span', 'sp-field ' + c);
+          f.append(el('em', '', k), el('b', '', v));
+          line.appendChild(f);
+        });
+        row.append(el('div', 'sp-title', x.title), line);
         list.appendChild(row);
       });
       const ret = el('button', 'osv-return', '↩ ' + (ar() ? 'رجوع إلى: ' : 'Back to: ') + (osv.file.name || ''));
