@@ -3944,7 +3944,7 @@ html.dark .spare-index-title{color:#9bc6ff}
   }
 
   // إيميل بمحتوى البحث اللي ملوش نتيجة (FormSubmit) - ولو مفيش نت بيتبعت أول ما يرجع
-  const NOTIFY_URL = 'https://formsubmit.co/ajax/elsayedb1318@gmail.com';
+  const NOTIFY_URL = 'https://api.web3forms.com/submit';
   const NOTIFY_KEY = 'jigsearch_noresult_queue_v1';
   let notifySending = false;
   const notifySeen = new Set();
@@ -3957,7 +3957,7 @@ html.dark .spare-index-title{color:#9bc6ff}
   // رسالة مؤقتة بتبين سبب رفض الإرسال (بالضغط عليها بتختفي)
   function showMailError(reason){
     const d = document.createElement('div');
-    d.textContent = 'FormSubmit: ' + reason;
+    d.textContent = 'Web3Forms: ' + reason;
     d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:90px;z-index:100000;padding:12px;border-radius:12px;background:#991b1b;color:#fff;font-size:13px;direction:ltr;overflow-wrap:anywhere;';
     d.onclick = () => d.remove();
     document.body.appendChild(d);
@@ -3973,7 +3973,7 @@ html.dark .spare-index-title{color:#9bc6ff}
         const res = await fetch(NOTIFY_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-          body: JSON.stringify({ _subject: 'JIG SEARCH PRIVATE - No matching results: ' + item.term, search: item.term, time: item.time })
+          body: JSON.stringify({ access_key: 'ba2781f3-8084-44ef-8bd6-3ae64a30184a', subject: 'JIG SEARCH PRIVATE - No matching results: ' + item.term, search: item.term, time: item.time })
         });
         const data = await res.json();
         if(!res.ok || String(data.success) !== 'true'){ showMailError(res.status + ' ' + (data.message || '')); break; }
