@@ -4760,11 +4760,11 @@ html.dark .spare-index-title{color:#9bc6ff}
     const view = osvEl('osViewer');
     const ar = () => (document.documentElement.lang || 'ar').startsWith('ar');
     const el = (tag, cls, text) => { const e = document.createElement(tag); if(cls) e.className = cls; if(text) e.textContent = text; return e; };
-    let origin = null, pop = null, panel = null, back = null, run = 0;
+    let pop = null, panel = null;
 
     const hidePop = () => { if(pop){ pop.remove(); pop = null; } };
-    const hidePanel = () => { run++; if(panel){ panel.remove(); panel = null; } };
-    osv.wordReset = () => { hidePop(); hidePanel(); if(back){ back.remove(); back = null; } origin = null; };
+    const hidePanel = () => { if(panel){ panel.remove(); panel = null; } };
+    osv.wordReset = () => { hidePop(); hidePanel(); };
 
     function wordAt(x, y){
       let node = null, off = 0;
@@ -4778,75 +4778,31 @@ html.dark .spare-index-title{color:#9bc6ff}
       return s.slice(a, b).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}\p{M}]+$/gu, '');
     }
 
-    async function openAt(f, q, top){
-      const blob = await osGetBlob(f);
-      if(osv.io){ osv.io.disconnect(); osv.io = null; }
-      if(osv.doc){ try{ osv.doc.destroy(); }catch(e){} osv.doc = null; }
-      await osvOpen(f, blob, q);
-      if(!top) return;
-      const sc = osvEl('osvScroll'), token = osv.token;
-      for(let n = 0; n < 100 && token === osv.token; n++){
-        if(sc.scrollHeight >= top + sc.clientHeight) break;
-        await new Promise(r => setTimeout(r, 50));
-      }
-      if(token === osv.token) sc.scrollTop = top;
-    }
-
-    function backLabel(){ return '↩ ' + (ar() ? 'رجوع إلى: ' : 'Back to: ') + (origin.f.name || ''); }
-    async function goBack(){
-      const o = origin;
-      hidePanel();
-      if(back){ back.remove(); back = null; }
-      if(!o) return;
-      if(osv.file && osv.file.id === o.f.id){ osvEl('osvScroll').scrollTop = o.top; origin = null; return; }
-      try{ await openAt(o.f, '', o.top); origin = null; }
-      catch(e){ alert(t('osDownloadFailed')); }
-    }
-
-    async function search(word){
+    // البحث في بيانات Spare Part Location - الملف بيفضل مفتوح تحت النتائج
+    function search(word){
       hidePop(); hidePanel();
-      if(back){ back.remove(); back = null; }
-      // الملف الأول بيفضل هو نقطة الرجوع حتى لو بحثت تاني من ملف نتيجة
-      if(!origin) origin = { f: osv.file, top: osvEl('osvScroll').scrollTop };
-      const my = ++run;
+      const norm = s => String(s ?? '').toLowerCase().replace(/[\s\-_\/]+/g, ' ').trim();
+      let data = SPARE_PART_LOCATION_DATA;
+      try{
+        const saved = JSON.parse(localStorage.getItem('sparePartsFinderData_v3'));
+        if(Array.isArray(saved)) data = saved.filter(x => x && x.title && x.site && x.location);
+      }catch(e){}
+      const q = norm(word);
+      const matches = q ? data.filter(x => norm(x.title).includes(q)) : [];
       panel = el('div', 'osv-panel');
-      const head = el('div', 'osv-panel-head', '🔍 ' + word);
       const list = el('div', 'osv-panel-list');
-      const status = el('div', 'osv-panel-status', t('osSearching'));
-      const ret = el('button', 'osv-return', backLabel());
-      ret.type = 'button'; ret.onclick = goBack;
-      panel.append(head, status, list, ret);
-      view.appendChild(panel);
-
-      const q = word.toLowerCase();
-      const stored = loadJSON(OS_META_KEY, {});
-      const all = osState.files.length ? osState.files : (loadJSON(OS_LIST_KEY, { files: [] }).files || []);
-      const files = all.filter(f => f.type === 'pdf' && stored[f.id])
-        .sort((a, b) => (a.name || '').localeCompare(b.name || '', undefined, { numeric: true }));
-      let count = 0;
-      for(const f of files){
-        let pages = [];
-        try{ pages = await osGetTextIndex(f); }catch(e){}
-        if(my !== run) return;
-        const hits = [];
-        pages.forEach((p, i) => { if(p.includes(q)) hits.push(i + 1); });
-        if(!hits.length && !(f.name || '').toLowerCase().includes(q)) continue;
-        count++;
-        const row = el('button', 'osv-result', f.name || '');
-        row.type = 'button';
-        if(hits.length) row.appendChild(el('small', '', (ar() ? 'صفحات: ' : 'Pages: ') + hits.slice(0, 15).join(', ')));
-        row.onclick = async () => {
-          hidePanel();
-          try{ await openAt(f, q, 0); }catch(e){ alert(t('osDownloadFailed')); }
-          if(!origin) return;
-          if(back) back.remove();
-          back = el('button', 'osv-return osv-return-float', backLabel());
-          back.type = 'button'; back.onclick = goBack;
-          view.appendChild(back);
-        };
+      matches.slice(0, 100).forEach(x => {
+        const row = el('div', 'osv-result', x.title);
+        row.appendChild(el('small', '', 'Site: ' + x.site + '  |  Location: ' + x.location));
         list.appendChild(row);
-      }
-      status.textContent = (ar() ? 'النتائج: ' : 'Results: ') + count;
+      });
+      const ret = el('button', 'osv-return', '↩ ' + (ar() ? 'رجوع إلى: ' : 'Back to: ') + (osv.file.name || ''));
+      ret.type = 'button'; ret.onclick = hidePanel;
+      panel.append(
+        el('div', 'osv-panel-head', '📍 Spare Part Location: ' + word),
+        el('div', 'osv-panel-status', (ar() ? 'النتائج: ' : 'Results: ') + matches.length + (matches.length > 100 ? ' (100)' : '')),
+        list, ret);
+      view.appendChild(panel);
     }
 
     osvEl('osvScroll').addEventListener('click', (e) => {
