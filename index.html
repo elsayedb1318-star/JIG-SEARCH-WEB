@@ -1204,6 +1204,15 @@
   .osv-bottom-controls{position:absolute;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:8;display:flex;align-items:center;gap:9px;padding:8px 12px;border:1px solid rgba(255,255,255,.2);border-radius:18px;background:rgba(20,38,77,.94);box-shadow:0 8px 28px rgba(0,0,0,.35);backdrop-filter:blur(12px);}
   .osv-bottom-controls button{min-width:44px;height:44px;font-size:20px;}
   .osv-control-spacer{width:12px;border-inline-start:1px solid rgba(255,255,255,.25);height:28px;}
+  .osv-pop{position:fixed;left:50%;transform:translateX(-50%);z-index:30;max-width:88vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:13px 18px;border:2px solid #fff;border-radius:14px;background:#1e3a8a;color:#fff;font:700 15px inherit;box-shadow:0 4px 16px rgba(0,0,0,.4);}
+  .osv-panel{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;background:var(--bg);color:var(--text);padding-top:env(safe-area-inset-top);}
+  .osv-panel-head{padding:14px 16px;background:#1e3a8a;color:#fff;font-weight:800;overflow-wrap:anywhere;}
+  .osv-panel-status{padding:8px 16px;font-size:13px;color:var(--muted);}
+  .osv-panel-list{flex:1;min-height:0;overflow:auto;padding:0 14px 10px;display:flex;flex-direction:column;gap:8px;}
+  .osv-result{flex:0 0 auto;text-align:start;padding:13px 12px;border:1px solid var(--border);border-radius:13px;background:var(--card);color:var(--text);font:700 14px inherit;overflow-wrap:anywhere;}
+  .osv-result small{display:block;margin-top:4px;font-weight:500;color:var(--muted);}
+  .osv-return{flex:0 0 auto;margin:10px 14px calc(12px + env(safe-area-inset-bottom));padding:14px;border:2px solid #1e3a8a;border-radius:14px;background:var(--card);color:var(--text);font:800 14px inherit;overflow-wrap:anywhere;}
+  .osv-return-float{position:absolute;left:0;right:0;bottom:calc(68px + env(safe-area-inset-bottom));z-index:9;}
   .osv-msg{position:absolute;left:0;right:0;top:50%;text-align:center;color:#fff;font-size:15px;pointer-events:none;}
   @media(max-width:420px){.os-filter{font-size:11px;padding:9px 2px}.osv-bottom-controls{bottom:calc(8px + env(safe-area-inset-bottom));}}
 
@@ -4673,7 +4682,7 @@ html.dark .spare-index-title{color:#9bc6ff}
   async function osvOpen(f, blob, initQ){
     const lib = await osLoadPdfJs();
     const token = ++osv.token;
-    osv.open = true; osv.q = (initQ || '').toLowerCase(); osv.hits = []; osv.cur = -1; osv.texts = []; osv.zoom = 1;
+    osv.open = true; osv.file = f; osv.q = (initQ || '').toLowerCase(); osv.hits = []; osv.cur = -1; osv.texts = []; osv.zoom = 1;
     osvEl('osvQ').value = initQ || '';
     osvEl('osvCount').textContent = initQ ? '…' : '';
     osvEl('osvTitle').textContent = f.name || '';
@@ -4681,7 +4690,7 @@ html.dark .spare-index-title{color:#9bc6ff}
     osvEl('osvQ').setAttribute('placeholder', t('osvSearchPh'));
     osvEl('osvPages').innerHTML = '';
     osvEl('osViewer').style.display = 'flex';
-    try{ history.pushState({ osv: 1 }, ''); }catch(e){}
+    try{ if(!(history.state && history.state.osv)) history.pushState({ osv: 1 }, ''); }catch(e){}
     try{
       const buf = new Uint8Array(await blob.arrayBuffer());
       const doc = await lib.getDocument({ data: buf }).promise;
@@ -4697,6 +4706,7 @@ html.dark .spare-index-title{color:#9bc6ff}
   function osvClose(fromPop){
     if(!osv.open) return;
     osv.open = false; osv.token++;
+    if(osv.wordReset) osv.wordReset();
     if(osv.io){ osv.io.disconnect(); osv.io = null; }
     if(osv.doc){ try{ osv.doc.destroy(); }catch(e){} osv.doc = null; }
     osv.pages = []; osv.divs = []; osv.texts = []; osv.rendering = {};
@@ -4743,6 +4753,114 @@ html.dark .spare-index-title{color:#9bc6ff}
       if(osv.closing){ osv.closing = false; return; }
       if(osv.open){ try{ history.pushState({ osv: 1 }, ''); }catch(e){} }
     });
+  })();
+
+  // ===== ضغطة على كلمة -> بحث في ملفات الأوفلاين -> رجوع للملف الأصلي =====
+  (function osvWordSearch(){
+    const view = osvEl('osViewer');
+    const ar = () => (document.documentElement.lang || 'ar').startsWith('ar');
+    const el = (tag, cls, text) => { const e = document.createElement(tag); if(cls) e.className = cls; if(text) e.textContent = text; return e; };
+    let origin = null, pop = null, panel = null, back = null, run = 0;
+
+    const hidePop = () => { if(pop){ pop.remove(); pop = null; } };
+    const hidePanel = () => { run++; if(panel){ panel.remove(); panel = null; } };
+    osv.wordReset = () => { hidePop(); hidePanel(); if(back){ back.remove(); back = null; } origin = null; };
+
+    function wordAt(x, y){
+      let node = null, off = 0;
+      if(document.caretPositionFromPoint){ const p = document.caretPositionFromPoint(x, y); if(p){ node = p.offsetNode; off = p.offset; } }
+      else if(document.caretRangeFromPoint){ const r = document.caretRangeFromPoint(x, y); if(r){ node = r.startContainer; off = r.startOffset; } }
+      if(!node || node.nodeType !== 3) return '';
+      const s = node.textContent;
+      let a = off, b = off;
+      while(a > 0 && !/\s/.test(s[a - 1])) a--;
+      while(b < s.length && !/\s/.test(s[b])) b++;
+      return s.slice(a, b).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}\p{M}]+$/gu, '');
+    }
+
+    async function openAt(f, q, top){
+      const blob = await osGetBlob(f);
+      if(osv.io){ osv.io.disconnect(); osv.io = null; }
+      if(osv.doc){ try{ osv.doc.destroy(); }catch(e){} osv.doc = null; }
+      await osvOpen(f, blob, q);
+      if(!top) return;
+      const sc = osvEl('osvScroll'), token = osv.token;
+      for(let n = 0; n < 100 && token === osv.token; n++){
+        if(sc.scrollHeight >= top + sc.clientHeight) break;
+        await new Promise(r => setTimeout(r, 50));
+      }
+      if(token === osv.token) sc.scrollTop = top;
+    }
+
+    function backLabel(){ return '↩ ' + (ar() ? 'رجوع إلى: ' : 'Back to: ') + (origin.f.name || ''); }
+    async function goBack(){
+      const o = origin;
+      hidePanel();
+      if(back){ back.remove(); back = null; }
+      if(!o) return;
+      if(osv.file && osv.file.id === o.f.id){ osvEl('osvScroll').scrollTop = o.top; origin = null; return; }
+      try{ await openAt(o.f, '', o.top); origin = null; }
+      catch(e){ alert(t('osDownloadFailed')); }
+    }
+
+    async function search(word){
+      hidePop(); hidePanel();
+      if(back){ back.remove(); back = null; }
+      // الملف الأول بيفضل هو نقطة الرجوع حتى لو بحثت تاني من ملف نتيجة
+      if(!origin) origin = { f: osv.file, top: osvEl('osvScroll').scrollTop };
+      const my = ++run;
+      panel = el('div', 'osv-panel');
+      const head = el('div', 'osv-panel-head', '🔍 ' + word);
+      const list = el('div', 'osv-panel-list');
+      const status = el('div', 'osv-panel-status', t('osSearching'));
+      const ret = el('button', 'osv-return', backLabel());
+      ret.type = 'button'; ret.onclick = goBack;
+      panel.append(head, status, list, ret);
+      view.appendChild(panel);
+
+      const q = word.toLowerCase();
+      const stored = loadJSON(OS_META_KEY, {});
+      const all = osState.files.length ? osState.files : (loadJSON(OS_LIST_KEY, { files: [] }).files || []);
+      const files = all.filter(f => f.type === 'pdf' && stored[f.id])
+        .sort((a, b) => (a.name || '').localeCompare(b.name || '', undefined, { numeric: true }));
+      let count = 0;
+      for(const f of files){
+        let pages = [];
+        try{ pages = await osGetTextIndex(f); }catch(e){}
+        if(my !== run) return;
+        const hits = [];
+        pages.forEach((p, i) => { if(p.includes(q)) hits.push(i + 1); });
+        if(!hits.length && !(f.name || '').toLowerCase().includes(q)) continue;
+        count++;
+        const row = el('button', 'osv-result', f.name || '');
+        row.type = 'button';
+        if(hits.length) row.appendChild(el('small', '', (ar() ? 'صفحات: ' : 'Pages: ') + hits.slice(0, 15).join(', ')));
+        row.onclick = async () => {
+          hidePanel();
+          try{ await openAt(f, q, 0); }catch(e){ alert(t('osDownloadFailed')); }
+          if(!origin) return;
+          if(back) back.remove();
+          back = el('button', 'osv-return osv-return-float', backLabel());
+          back.type = 'button'; back.onclick = goBack;
+          view.appendChild(back);
+        };
+        list.appendChild(row);
+      }
+      status.textContent = (ar() ? 'النتائج: ' : 'Results: ') + count;
+    }
+
+    osvEl('osvScroll').addEventListener('click', (e) => {
+      hidePop();
+      if(!e.target.closest('.osv-text')) return;
+      const word = String(window.getSelection()).trim() || wordAt(e.clientX, e.clientY);
+      if(!word) return;
+      pop = el('button', 'osv-pop', '🔍 ' + (ar() ? 'بحث عن: ' : 'Search: ') + word);
+      pop.type = 'button';
+      pop.style.top = Math.max(8, e.clientY - 62) + 'px';
+      pop.onclick = () => search(word);
+      view.appendChild(pop);
+    });
+    osvEl('osvScroll').addEventListener('scroll', hidePop, { passive: true });
   })();
 
   // لما الصفحة تتفتح بـ #osv=<id>&q=<كلمة> بتعرض العارض مباشرة (صفحة العارض الجديدة)
