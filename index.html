@@ -3954,6 +3954,15 @@ html.dark .spare-index-title{color:#9bc6ff}
     saveJSON(NOTIFY_KEY, { list: (loadJSON(NOTIFY_KEY, {list: []}).list || []).concat({ term, time: new Date().toLocaleString('en-GB') }) });
     flushNoResultMail();
   }
+  // رسالة مؤقتة بتبين سبب رفض الإرسال (بالضغط عليها بتختفي)
+  function showMailError(reason){
+    const d = document.createElement('div');
+    d.textContent = 'FormSubmit: ' + reason;
+    d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:90px;z-index:100000;padding:12px;border-radius:12px;background:#991b1b;color:#fff;font-size:13px;direction:ltr;overflow-wrap:anywhere;';
+    d.onclick = () => d.remove();
+    document.body.appendChild(d);
+    setTimeout(() => d.remove(), 30000);
+  }
   async function flushNoResultMail(){
     if(notifySending || navigator.onLine === false) return;
     notifySending = true;
@@ -3967,11 +3976,11 @@ html.dark .spare-index-title{color:#9bc6ff}
           body: JSON.stringify({ _subject: 'JIG SEARCH PRIVATE - No matching results: ' + item.term, search: item.term, time: item.time })
         });
         const data = await res.json();
-        if(!res.ok || String(data.success) !== 'true') break;
+        if(!res.ok || String(data.success) !== 'true'){ showMailError(res.status + ' ' + (data.message || '')); break; }
         list = (loadJSON(NOTIFY_KEY, {list: []}).list || []).slice(1);
         saveJSON(NOTIFY_KEY, { list });
       }
-    }catch(e){ /* هيتحاول تاني */ }
+    }catch(e){ showMailError(e && e.message || String(e)); /* هيتحاول تاني */ }
     finally{ notifySending = false; }
   }
   window.addEventListener('online', flushNoResultMail);
