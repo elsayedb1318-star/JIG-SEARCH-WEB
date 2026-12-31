@@ -5620,13 +5620,30 @@ const SPARE_PART_LOCATION_DATA = [{"title": "DV_2002715 PROBE", "site": "PS1", "
     ).join(''):'<div class="spare-location-empty">لا توجد بيانات Spare Part Location مطابقة للبحث.</div>';
   }
   function escapeSpare(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+  // Show matching spare-part locations automatically with every JIG SEARCH query.
+  function syncSpareLocations(){
+    const hasQuery=!!input.value.trim();
+    panel.hidden=!hasQuery;
+    if(hasQuery) renderSpareLocations();
+    else { list.innerHTML=''; count.textContent=''; }
+  }
   button.addEventListener('click',()=>{
+    if(!input.value.trim()){
+      input.focus();
+      return;
+    }
     panel.hidden=!panel.hidden;
     if(!panel.hidden){renderSpareLocations();panel.scrollIntoView({behavior:'smooth',block:'nearest'});}
   });
-  input.addEventListener('input',()=>{if(!panel.hidden)renderSpareLocations();});
+  input.addEventListener('input',syncSpareLocations);
+  input.addEventListener('change',syncSpareLocations);
+  input.addEventListener('search',syncSpareLocations);
   const form=document.getElementById('searchForm');
-  if(form)form.addEventListener('submit',()=>{if(!panel.hidden)renderSpareLocations();});
+  if(form)form.addEventListener('submit',()=>{syncSpareLocations();});
+  const searchButton=document.getElementById('searchBtn');
+  if(searchButton)searchButton.addEventListener('click',syncSpareLocations);
+  // Initialize in case the browser restores a previous search value.
+  syncSpareLocations();
 })();
 </script>
 </body>
