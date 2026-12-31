@@ -1315,6 +1315,8 @@ html.dark .spare-location-empty{color:#bdc9d8}
  .spare-location-meta{gap:8px;margin-top:10px}
  .spare-location-meta span{padding:7px 9px}
 }
+.spare-index-title{display:block;font-weight:800;font-size:1.02em;line-height:1.35;margin-bottom:5px;color:var(--text-color,var(--text,#1f2937));overflow-wrap:anywhere}
+html.dark .spare-index-title{color:#9bc6ff}
 </style>
 
 </head>
@@ -5728,7 +5730,7 @@ let SPARE_PART_LOCATION_DATA = [{"title": "DV_2002715 PROBE", "site": "PS1", "lo
       row.className='result-item spare-index-result';
       row.setAttribute('role','group');
       row.setAttribute('aria-label','Spare Part Location');
-      row.innerHTML='<div class="file-icon" aria-hidden="true">📍</div><div class="spare-index-details"><span class="spare-index-field spare-index-site"><em>Site:</em><b>'+escapeSpare(x.site)+'</b></span><span class="spare-index-field spare-index-location"><em>Location:</em><b>'+escapeSpare(x.location)+'</b></span></div>';
+      row.innerHTML='<div class="file-icon" aria-hidden="true"><img src="icons/connectors.png" alt="" style="width:100%;height:100%;object-fit:contain;border-radius:inherit;"></div><div class="spare-index-details"><strong class="spare-index-title">'+escapeSpare(x.title)+'</strong><span class="spare-index-field spare-index-site"><em>Site:</em><b>'+escapeSpare(x.site)+'</b></span><span class="spare-index-field spare-index-location"><em>Location:</em><b>'+escapeSpare(x.location)+'</b></span></div>';
       frag.appendChild(row);
     });
     results.appendChild(frag);
