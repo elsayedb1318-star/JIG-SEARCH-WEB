@@ -1207,15 +1207,122 @@
 </style>
 
 <style>
-.spare-location-panel{margin:12px 0;padding:12px;background:var(--card-bg,#fff);border:1px solid var(--border-color,#d7dce1);border-radius:12px;color:var(--text-color,inherit)}
+/* Clear, card-based Spare Part Location results */
+.spare-location-panel{box-sizing:border-box;width:100%;margin:16px 0 18px;padding:18px 20px;background:var(--card,#fff);border:1px solid var(--border,#d9dee5);border-radius:22px;color:var(--text,#172033);box-shadow:0 5px 18px rgba(20,35,55,.07)}
 .spare-location-panel[hidden]{display:none}
-.spare-location-heading{font-weight:700;font-size:16px;margin-bottom:8px;display:flex;justify-content:space-between;gap:8px}
-.spare-location-item{padding:9px 10px;margin-top:7px;border:1px solid #d5dde3;border-radius:8px;background:rgba(127,127,127,.06)}
-.spare-location-item strong{display:block;overflow-wrap:anywhere}
-.spare-location-meta{font-size:13px;margin-top:4px;display:flex;gap:14px;flex-wrap:wrap}
-.spare-location-meta b{direction:ltr;unicode-bidi:embed}
-.spare-location-empty{padding:12px;text-align:center;opacity:.7}
+.spare-location-heading{font-weight:800;font-size:clamp(19px,4.5vw,25px);line-height:1.3;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.spare-location-heading::first-letter{font-size:1.05em}
+#spareLocationCount{flex:0 0 auto;font-size:clamp(16px,4vw,21px);font-weight:800;color:var(--blue,#1a56db);white-space:nowrap}
+.spare-location-item{box-sizing:border-box;padding:16px 18px;margin-top:12px;border:1px solid #dce1e7;border-radius:17px;background:#f7f8fa;box-shadow:0 1px 3px rgba(20,35,55,.035);transition:border-color .15s ease,transform .15s ease}
+.spare-location-item:first-child{margin-top:0}
+.spare-location-item strong{display:block;font-size:clamp(18px,4.6vw,25px);font-weight:800;line-height:1.35;overflow-wrap:anywhere;word-break:normal;color:#171d2b}
+.spare-location-meta{font-size:clamp(15px,3.8vw,19px);line-height:1.45;margin-top:8px;display:flex;gap:8px 22px;flex-wrap:wrap;color:#343b48}
+.spare-location-meta span{display:inline-flex;align-items:baseline;gap:5px}
+.spare-location-meta b{direction:ltr;unicode-bidi:embed;font-weight:800;color:#171d2b}
+.spare-location-empty{padding:18px 12px;text-align:center;opacity:.72;font-size:15px}
+html.dark .spare-location-panel{background:var(--card,#202938);border-color:var(--border,#3b4656);color:var(--text,#f3f4f6)}
+html.dark .spare-location-item{background:#273244;border-color:#435064}
+html.dark .spare-location-item strong,html.dark .spare-location-meta,html.dark .spare-location-meta b{color:#f3f4f6}
+@media(max-width:480px){.spare-location-panel{padding:15px 13px;border-radius:18px}.spare-location-item{padding:14px 13px;border-radius:14px}.spare-location-meta{gap:5px 16px}}
 </style>
+
+<style>
+/* Refined visual hierarchy: distinct colors and readable typography */
+.spare-location-panel{
+  font-family:Inter,"Segoe UI",Tahoma,Arial,sans-serif;
+  padding:clamp(16px,3.5vw,24px);
+  border:1px solid #d8e1ee;
+  border-radius:22px;
+  background:linear-gradient(145deg,#ffffff 0%,#f7faff 100%);
+  box-shadow:0 8px 24px rgba(25,55,95,.09);
+}
+.spare-location-heading{
+  color:#173b72;
+  font-family:Inter,"Segoe UI",Tahoma,Arial,sans-serif;
+  font-size:clamp(21px,5vw,28px);
+  font-weight:850;
+  letter-spacing:-.35px;
+  margin-bottom:18px;
+}
+#spareLocationCount{
+  padding:5px 12px;
+  border-radius:999px;
+  background:#e8f1ff;
+  color:#1557b0;
+  border:1px solid #c8dcff;
+  font-size:clamp(14px,3.6vw,18px);
+  font-weight:800;
+}
+.spare-location-item{
+  position:relative;
+  overflow:hidden;
+  margin-top:13px;
+  padding:clamp(15px,3.8vw,20px);
+  border:1px solid #d9e3ef;
+  border-inline-start:5px solid #2878d0;
+  border-radius:16px;
+  background:#fff;
+  box-shadow:0 3px 10px rgba(31,55,88,.055);
+}
+.spare-location-item:first-child{margin-top:0}
+.spare-part-title{
+  color:#174f9b;
+  font-size:clamp(19px,4.8vw,26px);
+  font-weight:850;
+  line-height:1.4;
+  letter-spacing:.1px;
+  overflow-wrap:anywhere;
+  font-family:Inter,"Segoe UI",Tahoma,Arial,sans-serif;
+}
+.spare-location-meta{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px 12px;
+  margin-top:13px;
+  font-family:Inter,"Segoe UI",Tahoma,Arial,sans-serif;
+  font-size:clamp(15px,3.8vw,18px);
+  line-height:1.35;
+}
+.spare-location-meta span{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  padding:7px 11px;
+  border-radius:10px;
+  font-weight:650;
+}
+.spare-location-meta em{
+  font-style:normal;
+  font-size:.82em;
+  font-weight:800;
+  letter-spacing:.25px;
+}
+.spare-location-meta b{
+  direction:ltr;
+  unicode-bidi:embed;
+  font-size:1.04em;
+  font-weight:850;
+}
+.spare-site-field{background:#eaf7ef;color:#167443;border:1px solid #c9ead5}
+.spare-location-field{background:#fff3e7;color:#a6530a;border:1px solid #f5d8b8}
+.spare-location-empty{font-family:Inter,"Segoe UI",Tahoma,Arial,sans-serif;font-size:16px;font-weight:600;color:#64748b;padding:20px 12px;text-align:center}
+html.dark .spare-location-panel{background:#1d2939;border-color:#3a4a60}
+html.dark .spare-location-heading{color:#d8e8ff}
+html.dark #spareLocationCount{background:#203d62;color:#b9d8ff;border-color:#365b89}
+html.dark .spare-location-item{background:#263548;border-color:#40546d;border-inline-start-color:#69aaff}
+html.dark .spare-part-title{color:#9bc6ff}
+html.dark .spare-site-field{background:#173d31;color:#a9e8c3;border-color:#28654c}
+html.dark .spare-location-field{background:#49321f;color:#ffd0a0;border-color:#79502c}
+html.dark .spare-location-empty{color:#bdc9d8}
+@media(max-width:480px){
+ .spare-location-panel{padding:15px 12px;border-radius:17px}
+ .spare-location-heading{gap:8px;margin-bottom:14px}
+ .spare-location-item{padding:14px 12px;border-radius:13px}
+ .spare-location-meta{gap:8px;margin-top:10px}
+ .spare-location-meta span{padding:7px 9px}
+}
+</style>
+
 </head>
 <body>
 
@@ -5616,7 +5723,7 @@ const SPARE_PART_LOCATION_DATA = [{"title": "DV_2002715 PROBE", "site": "PS1", "
     );
     count.textContent=matches.length+' نتيجة';
     list.innerHTML=matches.length?matches.slice(0,100).map(x=>
-      '<article class="spare-location-item"><strong>'+escapeSpare(x.title)+'</strong><div class="spare-location-meta"><span>Site: <b>'+escapeSpare(x.site)+'</b></span><span>Location: <b>'+escapeSpare(x.location)+'</b></span></div></article>'
+      '<article class="spare-location-item"><div class="spare-part-title">'+escapeSpare(x.title)+'</div><div class="spare-location-meta"><span class="spare-site-field"><em>Site</em><b>'+escapeSpare(x.site)+'</b></span><span class="spare-location-field"><em>Location</em><b>'+escapeSpare(x.location)+'</b></span></div></article>'
     ).join(''):'<div class="spare-location-empty">لا توجد بيانات Spare Part Location مطابقة للبحث.</div>';
   }
   function escapeSpare(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
