@@ -2092,6 +2092,7 @@
       favNow ? (isAr ? '⭐ إزالة من المفضلة' : '⭐ Remove from favorites') : (isAr ? '☆ إضافة للمفضلة' : '☆ Add to favorites'),
       () => { toggleFavorite(f); if(activeHomeTab === 'favorites') renderFavoritesTab(); }
     ));
+    menu.appendChild(mk(isAr ? '🗑️ حذف الملف' : '🗑️ Delete file', () => deleteDriveFile(f)));
     document.body.appendChild(menu);
     const r = anchorBtn.getBoundingClientRect();
     const mw = menu.offsetWidth, mh = menu.offsetHeight;
@@ -2106,6 +2107,28 @@
       window.addEventListener('scroll', closeShareMenu, { once: true, passive: true });
     }, 0);
   }
+  // حذف الملف من Drive (بيروح سلة المحذوفات) - الرقم السري بيتفحص في الـ Apps Script بس
+  const DELETE_URL = 'https://script.google.com/macros/s/AKfycbxkH0_AO_8dr45G1udwZAKgnxUTA3LGiM2lsOZPosme1O4QwMsamLTYX-iNU1-21KBf/exec';
+  async function deleteDriveFile(f){
+    const isAr = document.documentElement.lang === 'ar';
+    if(navigator.onLine === false){ alert(isAr ? 'لازم نت للحذف' : 'Internet connection required'); return; }
+    const pin = prompt((isAr ? 'حذف: ' : 'Delete: ') + f.name + (isAr ? '\nاكتب الرقم السري' : '\nEnter PIN'));
+    if(!pin) return;
+    try{
+      const res = await fetch(DELETE_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'delete', id: f.id, pin: pin.trim() })
+      });
+      const r = await res.json();
+      if(!r || r.deleted !== true) throw new Error((r && r.error) || 'Delete failed');
+      await handleFileGone(f);
+      alert(isAr ? 'تم حذف الملف' : 'File deleted');
+    }catch(e){
+      alert((isAr ? 'الملف متحذفش: ' : 'Not deleted: ') + e.message);
+    }
+  }
+
   // بيحاول يفتح الملف من الكاش (أوفلاين) فورًا لو موجود، ولو مش موجود
   // بيفتحه على طول من رابط الـ Worker (سريع، من غير انتظار) وفي نفس الوقت
   // بيبدأ تخزينه في الخلفية للمرة الجاية
