@@ -3889,7 +3889,7 @@ html.dark .spare-index-title{color:#9bc6ff}
 
     showResultsPage(sortedMatched, false);
     if(matched.length) setStatusKey('foundResults', { n: matched.length });
-    else{ setStatusKey('noResults'); addOfflineSearchButton(term); }
+    else{ setStatusKey('noResults'); addOfflineSearchButton(term); if(activeFolderFilter === null) queueNoResultMail(term); }
     saveRecentSearch(searchAllRoots ? '&' + term : term);
     // بعد ظهور النتيجة: تحديث صامت للفهرس في الخلفية، ولو النتيجة اتغيرت تتحدث
     if(navigator.onLine !== false){
