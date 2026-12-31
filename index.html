@@ -1196,6 +1196,9 @@
   .osv-page canvas{display:block;}
   .osv-tl{position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;line-height:1;}
   .osv-tl span{position:absolute;white-space:pre;color:transparent;transform-origin:0 0;}
+  .osv-text{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default;text-align:initial;forced-color-adjust:none;}
+  .osv-text span,.osv-text br{position:absolute;color:transparent;white-space:pre;transform-origin:0 0;cursor:text;-webkit-user-select:text;user-select:text;}
+  .osv-text ::selection{background:rgba(0,90,255,.3);color:transparent;}
   .osv-hl{position:absolute;background:rgba(255,213,0,.5);mix-blend-mode:multiply;border-radius:2px;pointer-events:none;}
   .osv-hl.active{background:rgba(255,90,0,.6);}
   .osv-bottom-controls{position:absolute;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:8;display:flex;align-items:center;gap:9px;padding:8px 12px;border:1px solid rgba(255,255,255,.2);border-radius:18px;background:rgba(20,38,77,.94);box-shadow:0 8px 28px rgba(0,0,0,.35);backdrop-filter:blur(12px);}
@@ -4561,6 +4564,11 @@ html.dark .spare-index-title{color:#9bc6ff}
         wrap.innerHTML = '';
         wrap.appendChild(canvas);
         wrap.appendChild(ov);
+        const txt = document.createElement('div');
+        txt.className = 'osv-tl osv-text';
+        txt.style.setProperty('--scale-factor', vp.scale);
+        wrap.appendChild(txt);
+        try{ window.pdfjsLib.renderTextLayer({ textContentSource: tc, container: txt, viewport: vp, textDivs: [] }); }catch(e){}
         wrap.__tc = tc; wrap.__vp = vp; wrap.__ov = ov;
         osvHighlight(i);
       }catch(e){ delete osv.rendering[i]; }
