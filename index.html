@@ -1545,7 +1545,7 @@ html.dark .spare-index-result .spare-index-location,html.dark .osv-result .sp-lo
       </div>
       <div class="upload-box">
         <input type="file" id="uploadFileInput" multiple />
-        <input type="password" id="uploadPinInput" placeholder="PIN" inputmode="numeric" autocomplete="off" />
+        <input type="text" id="uploadPinInput" placeholder="PIN" inputmode="numeric" autocomplete="off" spellcheck="false" style="-webkit-text-security:disc;" data-lpignore="true" data-1p-ignore />
         <button type="button" id="uploadGoBtn" class="modal-link-btn">Upload</button>
         <div id="uploadStatus" class="upload-status" role="status" aria-live="polite"></div>
       </div>
@@ -3902,6 +3902,7 @@ html.dark .spare-index-result .spare-index-location,html.dark .osv-result .sp-lo
 
     showResultsPage(sortedMatched, false);
     if(matched.length) setStatusKey('foundResults', { n: matched.length });
+    else if(sparePartCount(term)) setStatusKey('foundResults', { n: sparePartCount(term) });
     else{ setStatusKey('noResults'); addOfflineSearchButton(term); if(activeFolderFilter === null) queueNoResultMail(term); }
     saveRecentSearch(searchAllRoots ? '&' + term : term);
     // بعد ظهور النتيجة: تحديث صامت للفهرس في الخلفية، ولو النتيجة اتغيرت تتحدث
@@ -3916,6 +3917,7 @@ html.dark .spare-index-result .spare-index-location,html.dark .osv-result .sp-lo
         lastSearchWordForms = words;
         showResultsPage(sortByRelevance(fresh, term, words), false);
         if(fresh.length) setStatusKey('foundResults', { n: fresh.length });
+        else if(sparePartCount(term)) setStatusKey('foundResults', { n: sparePartCount(term) });
         else { setStatusKey('noResults'); addOfflineSearchButton(term); }
       }).catch(() => {});
     }
@@ -3961,7 +3963,18 @@ html.dark .spare-index-result .spare-index-location,html.dark .osv-result .sp-lo
   const NOTIFY_KEY = 'jigsearch_noresult_queue_v1';
   let notifySending = false;
   const notifySeen = new Set();
+  // نتائج Spare Part Location محسوبة ضمن نتائج البحث
+  function sparePartCount(term){
+    const norm = x => String(x ?? '').toLowerCase().replace(/[\s\-_\/]+/g, ' ').trim();
+    const q = norm(String(term).replace(/^&/, ''));
+    if(!q) return 0;
+    let data = typeof SPARE_PART_LOCATION_DATA !== 'undefined' ? SPARE_PART_LOCATION_DATA : [];
+    const saved = loadJSON('sparePartsFinderData_v3', null);
+    if(Array.isArray(saved)) data = saved.filter(x => x && x.title && x.site && x.location);
+    return data.filter(x => norm(x.title).includes(q)).length;
+  }
   function queueNoResultMail(term){
+    if(sparePartCount(term)) return;
     if(notifySeen.has(term)) return;
     notifySeen.add(term);
     saveJSON(NOTIFY_KEY, { list: (loadJSON(NOTIFY_KEY, {list: []}).list || []).concat({ term, time: new Date().toLocaleString('en-GB') }) });
