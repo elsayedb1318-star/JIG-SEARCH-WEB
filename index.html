@@ -1190,7 +1190,7 @@
   .osv-searchbar input{flex:1 1 auto;width:0;min-width:60px;height:40px;border:0;border-radius:10px;padding:0 12px;font-size:15px;font-family:inherit;background:#fff;color:#111;}
   .osv-count{flex:0 0 auto;min-width:48px;text-align:center;font-size:13px;font-weight:800;color:#fff;}
   .osv-title{padding:5px 12px;background:#172554;color:#cbd5e1;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  #osvScroll{flex:1 1 auto;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:8px 0 82px;}
+  #osvScroll{flex:1 1 auto;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:8px 0 82px;touch-action:pan-x pan-y;}
   #osvPages{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:100%;width:max-content;}
   .osv-page{position:relative;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.35);flex:0 0 auto;}
   .osv-page canvas{display:block;}
@@ -2262,10 +2262,28 @@ html.dark .spare-index-title{color:#9bc6ff}
   // بيبدأ تخزينه في الخلفية للمرة الجاية
   async function resolveFileOpen(f){
     const contentUrl = getFileContentUrl(f.id);
+    if(f.type === 'pdf' && await openPdfInViewer(contentUrl, f)) return 'opened';
     if(await tryOpenFromCache(contentUrl, f)) return 'opened';
     openDirect(contentUrl, f);
     cacheFileInBackground(contentUrl, f);
     return 'opened';
+  }
+  // PDF الأونلاين بيتفتح في العارض الداخلي (تحديد + بحث بالضغط + تكبير واضح)
+  async function openPdfInViewer(url, f){
+    if(!('caches' in window)) return false;
+    try{
+      const cache = await caches.open(FILES_CACHE_NAME);
+      let res = await cache.match(url);
+      if(!res){
+        res = await fetch(url, { headers: { 'X-App-Token': APP_TOKEN } });
+        if(!res.ok) return false;
+        await cache.put(url, res.clone());
+      }
+      const blob = await res.blob();
+      if(!blob || !blob.size) return false;
+      await osvOpen(f, blob, '');
+      return true;
+    }catch(e){ console.warn('PDF viewer failed', e); return false; }
   }
   function deleteCachedFile(id){
     if(!('caches' in window)) return;
@@ -4559,7 +4577,8 @@ html.dark .spare-index-title{color:#9bc6ff}
     osv.rendering[i] = (async () => {
       try{
         const vp = page.getViewport({ scale: wrap.__scale });
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        // أعلى دقة ممكنة من غير ما نعدي حد الـ canvas على الموبايل
+        const dpr = Math.min(window.devicePixelRatio || 1, 3, Math.sqrt(16000000 / (vp.width * vp.height)));
         const canvas = document.createElement('canvas');
         canvas.width = Math.floor(vp.width * dpr);
         canvas.height = Math.floor(vp.height * dpr);
@@ -4646,7 +4665,7 @@ html.dark .spare-index-title{color:#9bc6ff}
         const i = Number(en.target.getAttribute('data-i'));
         if(en.isIntersecting) osvRenderPage(i); else osvReleasePage(i);
       });
-    }, { root: scroll, rootMargin: '120% 0px' });
+    }, { root: scroll, rootMargin: osv.zoom > 1.5 ? '20% 0px' : '120% 0px' });
     const avail = Math.max(200, scroll.clientWidth - 16);
     for(let i = 1; i <= osv.doc.numPages; i++){
       const page = await osv.doc.getPage(i);
@@ -4714,16 +4733,53 @@ html.dark .spare-index-title{color:#9bc6ff}
     osvEl('osViewer').style.display = 'none';
     if(!fromPop && history.state && history.state.osv){ osv.closing = true; try{ history.back(); }catch(e){ osv.closing = false; } }
   }
-  function osvZoom(delta){
+  // التكبير بيعيد رسم الصفحة بالحجم الجديد (مش بيمط الصورة) مع الحفاظ على نفس المكان
+  async function osvSetZoom(z, cx, cy){
     if(!osv.doc) return;
-    const nz = Math.max(0.5, Math.min(4, osv.zoom + delta));
+    const nz = Math.max(0.5, Math.min(5, z));
     if(nz === osv.zoom) return;
+    const sc = osvEl('osvScroll'), rect = sc.getBoundingClientRect();
+    const x = cx === undefined ? sc.clientWidth / 2 : cx - rect.left;
+    const y = cy === undefined ? sc.clientHeight / 2 : cy - rect.top;
+    const k = nz / osv.zoom, left = (sc.scrollLeft + x) * k - x, top = (sc.scrollTop + y) * k - y;
     osv.zoom = nz;
-    osv.token++;
+    const token = ++osv.token;
     osv.rendering = {};
     osvBuild();
     osvExtractText();
+    for(let n = 0; n < 100 && token === osv.token; n++){
+      await new Promise(r => setTimeout(r, 30));
+      if(sc.scrollHeight >= top + sc.clientHeight) break;
+    }
+    if(token === osv.token){ sc.scrollTop = top; sc.scrollLeft = left; }
   }
+  function osvZoom(delta){ osvSetZoom(osv.zoom + delta); }
+  (function osvPinch(){
+    const sc = osvEl('osvScroll'), pages = osvEl('osvPages');
+    let p = null;
+    const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    sc.addEventListener('touchstart', e => {
+      if(e.touches.length !== 2) return;
+      const cx = (e.touches[0].clientX + e.touches[1].clientX) / 2, cy = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      const r = pages.getBoundingClientRect();
+      p = { d: dist(e.touches), k: 1, cx, cy };
+      pages.style.transformOrigin = (cx - r.left) + 'px ' + (cy - r.top) + 'px';
+    }, { passive: true });
+    sc.addEventListener('touchmove', e => {
+      if(!p || e.touches.length !== 2) return;
+      e.preventDefault();
+      p.k = Math.max(0.5 / osv.zoom, Math.min(5 / osv.zoom, dist(e.touches) / p.d));
+      pages.style.transform = 'scale(' + p.k + ')';
+    }, { passive: false });
+    const end = () => {
+      if(!p) return;
+      const g = p; p = null;
+      pages.style.transform = '';
+      if(Math.abs(g.k - 1) > 0.05) osvSetZoom(osv.zoom * g.k, g.cx, g.cy);
+    };
+    sc.addEventListener('touchend', end);
+    sc.addEventListener('touchcancel', end);
+  })();
   (function osvInit(){
     osvEl('osvClose').addEventListener('click', () => {
       if(osv.standalone){
