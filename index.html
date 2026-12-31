@@ -5723,7 +5723,7 @@ const SPARE_PART_LOCATION_DATA = [{"title": "DV_2002715 PROBE", "site": "PS1", "
     );
     count.textContent=matches.length+' نتيجة';
     list.innerHTML=matches.length?matches.slice(0,100).map(x=>
-      '<article class="spare-location-item"><div class="spare-part-title">'+escapeSpare(x.title)+'</div><div class="spare-location-meta"><span class="spare-site-field"><em>Site</em><b>'+escapeSpare(x.site)+'</b></span><span class="spare-location-field"><em>Location</em><b>'+escapeSpare(x.location)+'</b></span></div></article>'
+      '<article class="spare-location-item"><div class="spare-location-meta"><span class="spare-site-field"><em>Site</em><b>'+escapeSpare(x.site)+'</b></span><span class="spare-location-field"><em>Location</em><b>'+escapeSpare(x.location)+'</b></span></div></article>'
     ).join(''):'<div class="spare-location-empty">لا توجد بيانات Spare Part Location مطابقة للبحث.</div>';
   }
   function escapeSpare(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -5755,3 +5755,19 @@ const SPARE_PART_LOCATION_DATA = [{"title": "DV_2002715 PROBE", "site": "PS1", "
 </script>
 </body>
 </html>
+
+<style>
+/* Spare Part Location: show only Site and Location values in each result. */
+.spare-location-item{padding:clamp(16px,4vw,22px);}
+.spare-location-meta{margin-top:0;gap:12px 14px;font-size:clamp(17px,4.2vw,21px);}
+.spare-location-meta .spare-site-field{background:#e9f8ef;border:1px solid #bce8cc;color:#176b3a;}
+.spare-location-meta .spare-site-field em{color:#187443;}
+.spare-location-meta .spare-site-field b{color:#145c32;}
+.spare-location-meta .spare-location-field{background:#fff3e5;border:1px solid #ffd7aa;color:#a65308;}
+.spare-location-meta .spare-location-field em{color:#a65308;}
+.spare-location-meta .spare-location-field b{color:#874006;}
+html.dark .spare-location-meta .spare-site-field{background:#173b2a;border-color:#286444;color:#b8f0cb;}
+html.dark .spare-location-meta .spare-site-field em,html.dark .spare-location-meta .spare-site-field b{color:#b8f0cb;}
+html.dark .spare-location-meta .spare-location-field{background:#49301a;border-color:#805326;color:#ffcf9b;}
+html.dark .spare-location-meta .spare-location-field em,html.dark .spare-location-meta .spare-location-field b{color:#ffcf9b;}
+</style>
