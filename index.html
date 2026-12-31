@@ -521,7 +521,7 @@
     font-family:inherit;
   }
   .selection-search-bar{
-    display:none !important; /* Keep selection helper hidden so it cannot cover bottom navigation. */
+    display:none;
     position:fixed;
     left:12px;
     right:12px;
@@ -5404,16 +5404,24 @@ html.dark .spare-index-title{color:#9bc6ff}
     finally{ autoCleanupRunning = false; }
   }
 
-  // ===== لو المستخدم حدد/نسخ أي كلمة في أي مكان في الصفحة، بيظهرله شريط
-  // صغير يسأله "هل تريد البحث؟" مع إمكانية تعديل النص قبل البحث =====
+  // ===== البحث باستخدام النص المحدد داخل الصفحة أو معاينة الملف =====
   let selectionCheckTimer = null;
-  // تعطيل شريط البحث العائم عند تحديد النص حتى لا يغطي شريط التنقل السفلي.
-  document.addEventListener('selectionchange', () => {
+  function updateSelectionSearch(){
     clearTimeout(selectionCheckTimer);
     selectionCheckTimer = setTimeout(() => {
-      if(selectionSearchBar) selectionSearchBar.style.display = 'none';
-    }, 100);
-  });
+      if(!selectionSearchBar || !selectionSearchInput) return;
+      const selectedText = (window.getSelection()?.toString() || '').trim();
+      if(selectedText){
+        selectionSearchInput.value = selectedText;
+        selectionSearchBar.style.display = 'flex';
+      }else if(document.activeElement !== selectionSearchInput){
+        selectionSearchBar.style.display = 'none';
+      }
+    }, 180);
+  }
+  document.addEventListener('selectionchange', updateSelectionSearch);
+  document.addEventListener('mouseup', updateSelectionSearch);
+  document.addEventListener('touchend', updateSelectionSearch, {passive:true});
   selectionSearchGo.addEventListener('click', () => {
     const val = selectionSearchInput.value.trim();
     selectionSearchBar.style.display = 'none';
