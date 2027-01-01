@@ -4909,7 +4909,7 @@ html.dark .spare-index-result .spare-index-location,html.dark .osv-result .sp-lo
       const matches = q ? data.filter(x => norm(x.title).includes(q)) : [];
       panel = el('div', 'osv-panel');
       const list = el('div', 'osv-panel-list');
-      list.append(...window.spareCards(matches));
+      list.append(...window.spareCards(matches, word));
       const ret = el('button', 'osv-return', '↩ ' + (ar() ? 'رجوع إلى: ' : 'Back to: ') + (osv.file.name || ''));
       ret.type = 'button'; ret.onclick = hidePanel;
       panel.append(
@@ -5941,11 +5941,14 @@ html.dark .sp-card th,html.dark .sp-card td{border-color:var(--border);}
 </style>
 <script>
 /* شكل موحد لنتائج Spare Part Location: كارت لكل item وجدول المواقع */
-window.spareCards=function(matches){
+window.spareCards=function(matches, term){
   const el=(tag,cls,text)=>{const e=document.createElement(tag); if(cls)e.className=cls; if(text!==undefined)e.textContent=text; return e;};
   const groups=new Map();
   matches.forEach(x=>{const k=String(x.title).trim().toLowerCase(); if(!groups.has(k))groups.set(k,[]); groups.get(k).push(x);});
-  return [...groups.values()].slice(0,50).map(all=>{
+  // التطابق التام مع الكلمة يظهر قبل المشابه (مثلاً 02P201GFS1 قبل 02P201GFS1P)
+  const norm=v=>' '+String(v??'').toLowerCase().replace(/[\s\-_\/]+/g,' ').trim()+' ';
+  const q=norm(term), rank=g=>norm(g[0].title).includes(q)?0:1;
+  return [...groups.values()].sort((a,b)=>rank(a)-rank(b)).slice(0,50).map(all=>{
     const items=all.filter(x=>x.site||x.location);
     const card=el('div','sp-card spare-index-result');
     card.append(el('h4','',all[0].title));
@@ -5991,7 +5994,7 @@ let SPARE_PART_LOCATION_DATA = [{"title": "DV_2002715 PROBE", "site": "PS1", "lo
     if(!term)return;
     const matches=SPARE_PART_LOCATION_DATA.filter(x=>normalize(x.title).includes(term));
     if(!matches.length)return;
-    results.append(...window.spareCards(matches));
+    results.append(...window.spareCards(matches, input.value));
   }
   // Expose a small renderer so the native pagination/search renderer can refresh the merged list.
   window.renderSparePartResults=function(){ renderSparePartResults(); if(window.renderSupplierSheets) window.renderSupplierSheets(); };
