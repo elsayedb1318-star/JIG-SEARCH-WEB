@@ -1906,7 +1906,7 @@ html.dark .spare-index-result .spare-index-location,html.dark .osv-result .sp-lo
   let lastStatusKey = null, lastStatusParams = null, lastStatusIsError = false;
   function setStatusKey(key, params, isError){
     lastStatusKey = key; lastStatusParams = params || null; lastStatusIsError = !!isError;
-    setStatus(t(key, params), isError);
+    setStatus(key === 'foundResults' ? '' : t(key, params), isError); // من غير سطر عدد النتائج
   }
   let lastCamStatusKey = null, lastCamStatusParams = null;
   function setCamStatusKey(key, params){
@@ -5933,8 +5933,8 @@ html.dark .spare-index-result .spare-index-location,html.dark .osv-result .sp-lo
 .sp-card th{background:#f7f8f9;color:#5b6670;font-size:13px;padding:10px 6px;border-bottom:1px solid #d5dbe1;text-align:center;}
 .sp-card td{padding:12px 6px;font-weight:800;border-bottom:1px solid #e3e7ea;text-align:center;overflow-wrap:anywhere;}
 .sp-card tr:last-child td{border-bottom:0;}
-.sp-card td b{display:inline-block;background:#ffd23f;color:#15212b;border-radius:7px;padding:5px 14px;font-family:monospace;font-size:16px;}
-.sp-card .sp-link{display:block;margin:0 14px 12px;padding:10px;border-radius:10px;background:#1e3a8a;color:#fff;font-weight:800;text-decoration:none;}
+.sp-card td b{display:inline-flex;align-items:center;justify-content:center;width:120px;max-width:100%;height:42px;box-sizing:border-box;overflow:hidden;line-height:1.15;background:#0f766e;color:#fff;border-radius:10px;padding:2px 6px;font-family:monospace;font-size:16px;overflow-wrap:anywhere;}
+.sp-card .sp-link{display:block;margin:12px 14px;padding:10px;border-radius:10px;background:#1e3a8a;color:#fff;font-weight:800;text-decoration:none;}
 html.dark .sp-card{background:var(--card);color:var(--text);border-color:var(--border);}
 html.dark .sp-card th{background:rgba(255,255,255,.06);color:var(--muted);}
 html.dark .sp-card th,html.dark .sp-card td{border-color:var(--border);}
@@ -5948,13 +5948,14 @@ window.spareCards=function(matches){
   return [...groups.values()].slice(0,50).map(all=>{
     const items=all.filter(x=>x.site||x.location);
     const card=el('div','sp-card spare-index-result');
-    card.append(el('h4','',all[0].title)); if(items.length) card.append(el('div','sp-n',items.length+' موقع تخزين'));
+    card.append(el('h4','',all[0].title));
     const link=(all.find(x=>/^https?:\/\//i.test(x.sheet||''))||{}).sheet;
-    if(link){const a=el('a','sp-link','📄 Supplier Sheet'); a.href=link; a.target='_blank'; a.rel='noopener'; card.appendChild(a);}
+    
     const table=el('table'), head=table.insertRow();
     head.append(el('th','','Site'),el('th','','Location'));
-    items.forEach(x=>{const tr=table.insertRow(); tr.insertCell().textContent=x.site; tr.insertCell().appendChild(el('b','',x.location));});
+    items.forEach(x=>{const tr=table.insertRow(); tr.insertCell().textContent=x.site; const badge=el('b','',x.location); const len=String(x.location).length; if(len>9) badge.style.fontSize=len>16?'10px':'12px'; tr.insertCell().appendChild(badge);});
     if(items.length) card.appendChild(table);
+    if(link){const a=el('a','sp-link','📄 Supplier Sheet'); a.href=link; a.target='_blank'; a.rel='noopener'; card.appendChild(a);} // آخر الكارت
     return card;
   });
 };
