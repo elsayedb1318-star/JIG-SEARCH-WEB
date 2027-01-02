@@ -4298,8 +4298,8 @@ html.dark .spare-index-result .spare-index-location,html.dark .osv-result .sp-lo
   ocrCropWrap.addEventListener('pointercancel', () => { cropDrag = null; });
 
   // ===== OCR: تكبير + تباين موضعي (adaptive) يتحمل الإضاءة الغير متساوية =====
-  function drawOcrImage(sourceEl, sx, sy, sw, sh, binarize){
-    const scale = Math.min(3, 1600 / sw);
+  function drawOcrImage(sourceEl, sx, sy, sw, sh, mode){
+    const scale = mode.width ? Math.min(4, mode.width / sw) : Math.min(3, 1600 / sw);
     const w = Math.round(sw * scale), h = Math.round(sh * scale), pad = 20;
     cameraCanvasEl.width = w + pad * 2;
     cameraCanvasEl.height = h + pad * 2;
@@ -4307,9 +4307,25 @@ html.dark .spare-index-result .spare-index-location,html.dark .osv-result .sp-lo
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, cameraCanvasEl.width, cameraCanvasEl.height);
     ctx.imageSmoothingQuality = 'high';
+    ctx.filter = mode.channel ? 'blur(1px)' : 'none';
     ctx.drawImage(sourceEl, sx, sy, sw, sh, pad, pad, w, h);
+    ctx.filter = 'none';
     const imgData = ctx.getImageData(pad, pad, w, h);
     const px = imgData.data;
+    // فصل الكتابة الملونة: أحمر / أصفر - أفتح نسبة من النقاط بتتحول لكتابة سوداء
+    if(mode.channel){
+      const val = new Uint8Array(w * h), hist = new Array(256).fill(0);
+      for(let i = 0; i < val.length; i++){
+        const r = px[i*4], g = px[i*4+1], b = px[i*4+2];
+        val[i] = mode.channel === 'r' ? r : Math.max(0, Math.min(255, (r + g - b)));
+        hist[val[i]]++;
+      }
+      let t = 0, acc = 0;
+      while(t < 255 && (acc += hist[t]) < val.length * mode.pct) t++;
+      for(let i = 0; i < val.length; i++) px[i*4] = px[i*4+1] = px[i*4+2] = val[i] > t ? 0 : 255;
+      ctx.putImageData(imgData, pad, pad);
+      return;
+    }
     const gray = new Uint8Array(w * h);
     let total = 0;
     for(let i = 0; i < gray.length; i++){
@@ -4333,7 +4349,7 @@ html.dark .spare-index-result .spare-index-location,html.dark .osv-result .sp-lo
         const x0 = Math.max(0, x - r), x1 = Math.min(w, x + r + 1);
         const mean = (sum[y1*W+x1] - sum[y0*W+x1] - sum[y1*W+x0] + sum[y0*W+x0]) / ((x1-x0) * (y1-y0));
         let v = gray[y*w+x];
-        if(binarize) v = v < mean * 0.85 ? 0 : 255;
+        if(mode.binarize) v = v < mean * 0.85 ? 0 : 255;
         const i = (y*w+x) * 4;
         px[i] = px[i+1] = px[i+2] = v;
       }
@@ -4350,18 +4366,33 @@ html.dark .spare-index-result .spare-index-location,html.dark .osv-result .sp-lo
       // لازم setParameters - الإعدادات اللي بتتبعت لـ recognize() بيتم تجاهلها
       await worker.setParameters({
         tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_./:',
-        tessedit_pageseg_mode: '6'
+        tessedit_pageseg_mode: '11'
       });
-      let text = '', best = 0;
-      for(const binarize of [true, false]){
-        drawOcrImage(sourceEl, sx, sy, sw, sh, binarize);
+      const modes = [{binarize:true, psm:'6'}, {binarize:false, psm:'6'}, {channel:'r', pct:.6, width:750, psm:'11'}, {channel:'y', pct:.75, width:1100, psm:'11'}, {channel:'y', pct:.85, width:1100, psm:'11'}];
+      let found = [], spare = [];
+      for(let m = 0; m < modes.length; m++){
+        drawOcrImage(sourceEl, sx, sy, sw, sh, modes[m]);
+        await worker.setParameters({ tessedit_pageseg_mode: modes[m].psm });
         const { data } = await worker.recognize(cameraCanvasEl);
-        // نرمي الكلمات الضعيفة والرموز العشوائية
-        const words = (data.words || []).filter(w => w.confidence >= 45 && /[A-Za-z0-9]{2}|^[0-9]$/.test(w.text));
-        const score = words.length ? words.reduce((a, w) => a + w.confidence, 0) / words.length : 0;
-        if(score > best){ best = score; text = words.map(w => w.text).join(' '); }
-        if(best >= 70) break;
+        if(m === 0) spare = (data.words || []).map(w => w.text).filter(t => /^[A-Za-z0-9-]{6,}$/.test(t));
+        for(const wd of (data.words || [])){
+          const t = wd.text.replace(/^[-_.\/:]+|[-_.\/:]+$/g, '');
+          const digits = /^[0-9][0-9\-_.\/:]*$/.test(t);
+          if(!(digits ? wd.confidence >= 75 && t.length >= 2 : ((wd.confidence >= 60 && /[A-Za-z0-9]{3}/.test(t)) || (wd.confidence >= 45 && /^[A-Za-z]{4,}$/.test(t))))) continue;
+          // نفس المكان من محاولتين: ناخد الأعلى ثقة
+          const cw = cameraCanvasEl.width, ch = cameraCanvasEl.height;
+          const bb = { x0: wd.bbox.x0/cw, x1: wd.bbox.x1/cw, y0: wd.bbox.y0/ch, y1: wd.bbox.y1/ch };
+          const same = found.filter(f => Math.min(f.bb.x1, bb.x1) > Math.max(f.bb.x0, bb.x0) && Math.min(f.bb.y1, bb.y1) > Math.max(f.bb.y0, bb.y0));
+          if(same.some(f => f.conf >= wd.confidence)) continue;
+          found = found.filter(f => !same.includes(f));
+          found.push({ t, conf: wd.confidence, bb });
+        }
+        // كتابة عادية واتقرت بثقة عالية → مفيش داعي لباقي المحاولات
+        if(m === 0 && found.length && found.every(f => f.conf >= 75)) break;
       }
+      const mid = f => (f.bb.y0 + f.bb.y1) / 2;
+      found.sort((p, q) => Math.abs(mid(p) - mid(q)) < (p.bb.y1 - p.bb.y0) / 2 ? p.bb.x0 - q.bb.x0 : mid(p) - mid(q));
+      const text = found.map(f => f.t).join(' ') || spare.join(' '); // احتياطي: كلمة طويلة بثقة ضعيفة
       if(!text){
         setCamStatusKey('camNoText');
         return;
