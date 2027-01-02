@@ -5803,14 +5803,21 @@ let SPARE_PART_LOCATION_DATA = [{"title": "DV_2002715 PROBE", "site": "PS1", "lo
    event?.stopPropagation();
    if (!modal || !frame) return;
    frame.srcdoc = spareApp; // إعادة تحميل التطبيق لقراءة أحدث البيانات
-   modal.style.display = 'flex';
+   modal.style.setProperty('display', 'flex', 'important');
+   modal.style.zIndex = '2147483000';
    modal.setAttribute('aria-hidden', 'false');
  };
+ // Capture the action at document level so other navigation/search handlers
+ // cannot swallow the Spare Part button click.
+ document.addEventListener('click', (event) => {
+   const trigger = event.target && event.target.closest
+     ? event.target.closest('#openSparePartToolBtn') : null;
+   if (!trigger) return;
+   showSparePart(event);
+ }, true);
  if (open) {
-   open.onclick = showSparePart;
-   open.addEventListener('keydown', (event) => {
-     if (event.key === 'Enter' || event.key === ' ') showSparePart(event);
-   });
+   open.setAttribute('aria-haspopup', 'dialog');
+   open.setAttribute('aria-controls', 'sparePartToolModal');
  }
  close?.addEventListener('click',hide);
  modal?.addEventListener('click',e=>{if(e.target===modal)hide();});
