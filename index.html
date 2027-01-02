@@ -1407,7 +1407,7 @@ html.dark .spare-index-result .spare-index-location,html.dark .osv-result .sp-lo
     <div id="recentSearches" class="recent-searches" style="display:none;"></div>
     <nav id="bottomNav" class="bottom-nav" aria-label="Quick navigation">
       <button type="button" id="scanBtn" class="tool-btn"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6v12M8 6v12M11 6v12M15 6v12M20 6v12"/></svg></span><span class="nav-label">Scan Barcode/QR</span></button>
-      <button type="button" id="ocrBtn" class="tool-btn"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M9 10h6M9 14h6"/></svg></span><span class="nav-label">Scan Number (OCR)</span></button>
+      <button type="button" id="updateIndexBtn" class="tool-btn"><span class="nav-icon" aria-hidden="true">🔄</span><span class="nav-label">Update Index</span></button>
     </nav>
   </div>
 
@@ -1611,7 +1611,7 @@ html.dark .spare-index-result .spare-index-location,html.dark .osv-result .sp-lo
   const sortBar = document.getElementById('sortBar');
   const sortSelect = document.getElementById('sortSelect');
   const scanBtn = document.getElementById('scanBtn');
-  const ocrBtn = document.getElementById('ocrBtn');
+  const updateIndexBtn = document.getElementById('updateIndexBtn');
   const cameraModalOverlay = document.getElementById('cameraModalOverlay');
   const cameraModalTitle = document.getElementById('cameraModalTitle');
   const cameraModalClose = document.getElementById('cameraModalClose');
@@ -1646,7 +1646,7 @@ html.dark .spare-index-result .spare-index-location,html.dark .osv-result .sp-lo
       filterAll: 'All',
       importantInstructionsBtn: 'Instructions',
       scanBtn: '📷 Scan Barcode/QR',
-      ocrBtn: '🔎 Scan Number (OCR)',
+      updateIndexBtn: 'Update Index',
       testDeconentBtn: '📁 Test Documents',
       tabRecent: '🕘 Recent Files',
       tabFavorites: '⭐ Favorites',
@@ -1762,7 +1762,7 @@ html.dark .spare-index-result .spare-index-location,html.dark .osv-result .sp-lo
       filterAll: 'الكل',
       importantInstructionsBtn: 'Instructions',
       scanBtn: '📷 مسح باركود/QR',
-      ocrBtn: '🔎 مسح رقم (OCR)',
+      updateIndexBtn: 'تحديث الفهرس',
       testDeconentBtn: '📁 مستندات الاختبار',
       tabRecent: '🕘 آخر الملفات',
       tabFavorites: '⭐ المفضلة',
@@ -1920,7 +1920,7 @@ html.dark .spare-index-result .spare-index-location,html.dark .osv-result .sp-lo
     if(poweredEl) poweredEl.textContent = t('poweredBy');
     setNavText(importantInstructionsBtn, t('importantInstructionsBtn'));
     setNavText(scanBtn, t('scanBtn'));
-    setNavText(ocrBtn, t('ocrBtn'));
+    setNavText(updateIndexBtn, t('updateIndexBtn'));
     const recentTabBtn = document.querySelector('[data-tab="recent"]');
     if(recentTabBtn) setNavText(recentTabBtn, t('tabRecent'));
     const favTabBtn = document.querySelector('[data-tab="favorites"]');
@@ -4055,7 +4055,6 @@ html.dark .spare-index-result .spare-index-location,html.dark .osv-result .sp-lo
     });
   }
   const ZXING_CDN = 'https://cdn.jsdelivr.net/npm/@zxing/library@0.20.0/umd/index.min.js';
-  const TESSERACT_CDN = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
 
   // ===== كاميرا مشتركة لمسح الباركود (كل الأنواع: QR وباركود خطي زي
   // Code128/EAN/UPC/Code39... وباركود مصفوفة زي DataMatrix/PDF417/Aztec)
@@ -4201,225 +4200,6 @@ html.dark .spare-index-result .spare-index-location,html.dark .osv-result .sp-lo
   cameraModalClose.addEventListener('click', closeCamera);
   cameraModalOverlay.addEventListener('click', (e) => { if(e.target === cameraModalOverlay) closeCamera(); });
 
-  cameraCaptureBtn.addEventListener('click', () => {
-    // بناخد لقطة من الفيديو بالدقة الكاملة، ونعرضها في شاشة القص عشان
-    // المستخدم يحدد بنفسه الجزء اللي هيتعمل عليه OCR بدل القص التلقائي
-    const vw = cameraVideoEl.videoWidth, vh = cameraVideoEl.videoHeight;
-    const shotCanvas = document.createElement('canvas');
-    shotCanvas.width = vw; shotCanvas.height = vh;
-    shotCanvas.getContext('2d').drawImage(cameraVideoEl, 0, 0, vw, vh);
-    ocrCropImage.onload = () => {
-      cameraVideoEl.style.display = 'none';
-      ocrGuideBox.style.display = 'none';
-      ocrCropStage.style.display = 'flex';
-      cameraCaptureBtn.style.display = 'none';
-      ocrCropConfirmBtn.style.display = 'inline-block';
-      ocrCropRetakeBtn.style.display = 'inline-block';
-      setCamStatusKey('camAdjustBox');
-      initCropBox();
-    };
-    ocrCropImage.src = shotCanvas.toDataURL('image/jpeg', 0.92);
-  });
-
-  ocrCropRetakeBtn.addEventListener('click', () => {
-    resetOcrCropStage();
-    cameraVideoEl.style.display = 'block';
-    ocrGuideBox.style.display = 'block';
-    cameraCaptureBtn.style.display = 'inline-block';
-    cameraCaptureBtn.disabled = false;
-    setCamStatusKey('camLineNumber');
-  });
-
-  // ===== قص يدوي لصورة الـ OCR: مربع أخضر قابل للسحب وتغيير الحجم من زواياه =====
-  function initCropBox(){
-    ocrCropBox.style.left = '8%';
-    ocrCropBox.style.top = '40%';
-    ocrCropBox.style.width = '84%';
-    ocrCropBox.style.height = '20%';
-  }
-  function clampNum(v, min, max){ return Math.max(min, Math.min(max, v)); }
-  function startCropDrag(mode, e){
-    const wrapRect = ocrCropWrap.getBoundingClientRect();
-    const boxRect = ocrCropBox.getBoundingClientRect();
-    cropDrag = {
-      mode,
-      startX: e.clientX,
-      startY: e.clientY,
-      startLeft: boxRect.left - wrapRect.left,
-      startTop: boxRect.top - wrapRect.top,
-      startWidth: boxRect.width,
-      startHeight: boxRect.height,
-      wrapW: wrapRect.width,
-      wrapH: wrapRect.height
-    };
-    try{ e.target.setPointerCapture(e.pointerId); }catch(err){ /* تجاهل */ }
-    e.preventDefault();
-  }
-  ocrCropBox.addEventListener('pointerdown', (e) => {
-    if(e.target.classList.contains('crop-handle')) return;
-    startCropDrag('move', e);
-  });
-  ocrCropBox.querySelectorAll('.crop-handle').forEach(h => {
-    h.addEventListener('pointerdown', (e) => { e.stopPropagation(); startCropDrag(h.dataset.handle, e); });
-  });
-  const MIN_CROP = 32;
-  ocrCropWrap.addEventListener('pointermove', (e) => {
-    if(!cropDrag) return;
-    const dx = e.clientX - cropDrag.startX;
-    const dy = e.clientY - cropDrag.startY;
-    let { startLeft: left, startTop: top, startWidth: width, startHeight: height, wrapW, wrapH } = cropDrag;
-    if(cropDrag.mode === 'move'){
-      left = clampNum(left + dx, 0, wrapW - width);
-      top = clampNum(top + dy, 0, wrapH - height);
-    }else{
-      if(cropDrag.mode.includes('w')){
-        const newLeft = clampNum(left + dx, 0, left + width - MIN_CROP);
-        width = width + (left - newLeft);
-        left = newLeft;
-      }
-      if(cropDrag.mode.includes('e')){
-        width = clampNum(width + dx, MIN_CROP, wrapW - left);
-      }
-      if(cropDrag.mode.includes('n')){
-        const newTop = clampNum(top + dy, 0, top + height - MIN_CROP);
-        height = height + (top - newTop);
-        top = newTop;
-      }
-      if(cropDrag.mode.includes('s')){
-        height = clampNum(height + dy, MIN_CROP, wrapH - top);
-      }
-    }
-    ocrCropBox.style.left = left + 'px';
-    ocrCropBox.style.top = top + 'px';
-    ocrCropBox.style.width = width + 'px';
-    ocrCropBox.style.height = height + 'px';
-  });
-  ocrCropWrap.addEventListener('pointerup', () => { cropDrag = null; });
-  ocrCropWrap.addEventListener('pointercancel', () => { cropDrag = null; });
-
-  // ===== OCR: تكبير + تباين موضعي (adaptive) يتحمل الإضاءة الغير متساوية =====
-  function drawOcrImage(sourceEl, sx, sy, sw, sh, mode){
-    const scale = mode.width ? Math.min(4, mode.width / sw) : Math.min(3, 1600 / sw);
-    const w = Math.round(sw * scale), h = Math.round(sh * scale), pad = 20;
-    cameraCanvasEl.width = w + pad * 2;
-    cameraCanvasEl.height = h + pad * 2;
-    const ctx = cameraCanvasEl.getContext('2d');
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, cameraCanvasEl.width, cameraCanvasEl.height);
-    ctx.imageSmoothingQuality = 'high';
-    ctx.filter = mode.channel ? 'blur(1px)' : 'none';
-    ctx.drawImage(sourceEl, sx, sy, sw, sh, pad, pad, w, h);
-    ctx.filter = 'none';
-    const imgData = ctx.getImageData(pad, pad, w, h);
-    const px = imgData.data;
-    // فصل الكتابة الملونة: أحمر / أصفر - أفتح نسبة من النقاط بتتحول لكتابة سوداء
-    if(mode.channel){
-      const val = new Uint8Array(w * h), hist = new Array(256).fill(0);
-      for(let i = 0; i < val.length; i++){
-        const r = px[i*4], g = px[i*4+1], b = px[i*4+2];
-        val[i] = mode.channel === 'r' ? r : Math.max(0, Math.min(255, (r + g - b)));
-        hist[val[i]]++;
-      }
-      let t = 0, acc = 0;
-      while(t < 255 && (acc += hist[t]) < val.length * mode.pct) t++;
-      for(let i = 0; i < val.length; i++) px[i*4] = px[i*4+1] = px[i*4+2] = val[i] > t ? 0 : 255;
-      ctx.putImageData(imgData, pad, pad);
-      return;
-    }
-    const gray = new Uint8Array(w * h);
-    let total = 0;
-    for(let i = 0; i < gray.length; i++){
-      gray[i] = px[i*4] * 0.299 + px[i*4+1] * 0.587 + px[i*4+2] * 0.114;
-      total += gray[i];
-    }
-    // كتابة فاتحة على خلفية غامقة → نعكسها
-    if(total / gray.length < 100) for(let i = 0; i < gray.length; i++) gray[i] = 255 - gray[i];
-    const W = w + 1, sum = new Float64Array(W * (h + 1));
-    for(let y = 0; y < h; y++){
-      let row = 0;
-      for(let x = 0; x < w; x++){
-        row += gray[y*w+x];
-        sum[(y+1)*W + x+1] = sum[y*W + x+1] + row;
-      }
-    }
-    const r = Math.max(8, Math.floor(h / 4));
-    for(let y = 0; y < h; y++){
-      const y0 = Math.max(0, y - r), y1 = Math.min(h, y + r + 1);
-      for(let x = 0; x < w; x++){
-        const x0 = Math.max(0, x - r), x1 = Math.min(w, x + r + 1);
-        const mean = (sum[y1*W+x1] - sum[y0*W+x1] - sum[y1*W+x0] + sum[y0*W+x0]) / ((x1-x0) * (y1-y0));
-        let v = gray[y*w+x];
-        if(mode.binarize) v = v < mean * 0.85 ? 0 : 255;
-        const i = (y*w+x) * 4;
-        px[i] = px[i+1] = px[i+2] = v;
-      }
-    }
-    ctx.putImageData(imgData, pad, pad);
-  }
-
-  async function runOcrOnRegion(sourceEl, sx, sy, sw, sh){
-    setCamStatusKey('camAnalyzing');
-    let worker = null;
-    try{
-      await loadScript(TESSERACT_CDN);
-      worker = await window.Tesseract.createWorker('eng');
-      // لازم setParameters - الإعدادات اللي بتتبعت لـ recognize() بيتم تجاهلها
-      await worker.setParameters({
-        tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_./:',
-        tessedit_pageseg_mode: '11'
-      });
-      const modes = [{binarize:true, psm:'6'}, {binarize:false, psm:'6'}, {channel:'r', pct:.6, width:750, psm:'11'}, {channel:'y', pct:.75, width:1100, psm:'11'}, {channel:'y', pct:.85, width:1100, psm:'11'}];
-      let found = [], spare = [];
-      for(let m = 0; m < modes.length; m++){
-        drawOcrImage(sourceEl, sx, sy, sw, sh, modes[m]);
-        await worker.setParameters({ tessedit_pageseg_mode: modes[m].psm });
-        const { data } = await worker.recognize(cameraCanvasEl);
-        if(m === 0) spare = (data.words || []).map(w => w.text).filter(t => /^[A-Za-z0-9-]{6,}$/.test(t));
-        for(const wd of (data.words || [])){
-          const t = wd.text.replace(/^[-_.\/:]+|[-_.\/:]+$/g, '');
-          const digits = /^[0-9][0-9\-_.\/:]*$/.test(t);
-          if(!(digits ? wd.confidence >= 75 && t.length >= 2 : ((wd.confidence >= 60 && /[A-Za-z0-9]{3}/.test(t)) || (wd.confidence >= 45 && /^[A-Za-z]{4,}$/.test(t))))) continue;
-          // نفس المكان من محاولتين: ناخد الأعلى ثقة
-          const cw = cameraCanvasEl.width, ch = cameraCanvasEl.height;
-          const bb = { x0: wd.bbox.x0/cw, x1: wd.bbox.x1/cw, y0: wd.bbox.y0/ch, y1: wd.bbox.y1/ch };
-          const same = found.filter(f => Math.min(f.bb.x1, bb.x1) > Math.max(f.bb.x0, bb.x0) && Math.min(f.bb.y1, bb.y1) > Math.max(f.bb.y0, bb.y0));
-          if(same.some(f => f.conf >= wd.confidence)) continue;
-          found = found.filter(f => !same.includes(f));
-          found.push({ t, conf: wd.confidence, bb });
-        }
-        // كتابة عادية واتقرت بثقة عالية → مفيش داعي لباقي المحاولات
-        if(m === 0 && found.length && found.every(f => f.conf >= 75)) break;
-      }
-      const mid = f => (f.bb.y0 + f.bb.y1) / 2;
-      found.sort((p, q) => Math.abs(mid(p) - mid(q)) < (p.bb.y1 - p.bb.y0) / 2 ? p.bb.x0 - q.bb.x0 : mid(p) - mid(q));
-      const text = found.map(f => f.t).join(' ') || spare.join(' '); // احتياطي: كلمة طويلة بثقة ضعيفة
-      if(!text){
-        setCamStatusKey('camNoText');
-        return;
-      }
-      setCamStatusKey('camCorrectText');
-      showCameraResult(text, false);
-    }catch(e){
-      setCamStatusKey('camAnalyzeFail');
-    }finally{
-      if(worker) worker.terminate();
-    }
-  }
-
-  ocrCropConfirmBtn.addEventListener('click', async () => {
-    ocrCropConfirmBtn.disabled = true;
-    const wrapRect = ocrCropWrap.getBoundingClientRect();
-    const boxRect = ocrCropBox.getBoundingClientRect();
-    const scaleX = ocrCropImage.naturalWidth / wrapRect.width;
-    const scaleY = ocrCropImage.naturalHeight / wrapRect.height;
-    const sx = Math.round((boxRect.left - wrapRect.left) * scaleX);
-    const sy = Math.round((boxRect.top - wrapRect.top) * scaleY);
-    const sw = Math.round(boxRect.width * scaleX);
-    const sh = Math.round(boxRect.height * scaleY);
-    await runOcrOnRegion(ocrCropImage, sx, sy, sw, sh);
-    ocrCropConfirmBtn.disabled = false;
-  });
-
   cameraOpenLinkBtn.addEventListener('click', () => {
     const val = cameraResultTextEl.value.trim();
     closeCamera();
@@ -4432,7 +4212,7 @@ html.dark .spare-index-result .spare-index-location,html.dark .osv-result .sp-lo
   });
 
   scanBtn.addEventListener('click', () => { openCamera('scan'); });
-  ocrBtn.addEventListener('click', () => { openCamera('ocr'); });
+  updateIndexBtn.addEventListener('click', () => { runManualReindex(); });
   importantInstructionsBtn.addEventListener('click', () => {
 
     window.open('https://elsayedb1318-star.github.io/important-instructions./', '_blank', 'noopener');
