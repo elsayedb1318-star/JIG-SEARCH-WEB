@@ -1364,6 +1364,8 @@ html.dark .spare-index-result .spare-index-location,html.dark .osv-result .sp-lo
   #bottomNav.bottom-nav{position:fixed;left:50%;right:auto;bottom:0;top:auto;transform:translateX(-50%);box-sizing:border-box;width:calc(100% - 24px);max-width:520px;margin:0;z-index:45;display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) !important;align-items:stretch;gap:8px;padding:8px 0 calc(8px + env(safe-area-inset-bottom));background:transparent!important;border:0;border-radius:0;}
   #bottomNav.bottom-nav .tool-btn,#bottomNav.bottom-nav .home-tab{min-height:68px;padding:6px 3px;gap:5px;background:var(--card)!important;border:1px solid var(--border)!important;border-radius:14px;box-shadow:var(--shadow-sm);}
   #bottomNav.bottom-nav .nav-icon{height:24px;font-size:19px!important;}
+  #bottomNav.bottom-nav .nav-icon{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:0!important;}
+  #bottomNav.bottom-nav .nav-icon img,#bottomNav.bottom-nav .nav-icon svg{background:transparent!important;box-shadow:none!important;}
   #bottomNav.bottom-nav .nav-label{font-size:11px!important;}
   body{padding-bottom:calc(92px + env(safe-area-inset-bottom));}
 </style>
@@ -1410,7 +1412,7 @@ html.dark .spare-index-result .spare-index-location,html.dark .osv-result .sp-lo
     </div>
     <div id="recentSearches" class="recent-searches" style="display:none;"></div>
     <nav id="bottomNav" class="bottom-nav" aria-label="Quick navigation">
-      <button type="button" id="scanBtn" class="tool-btn"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6v12M8 6v12M11 6v12M15 6v12M20 6v12"/></svg></span><span class="nav-label">Scan Barcode/QR</span></button>
+      <button type="button" id="scanBtn" class="tool-btn"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6v12M8 6v12M11 6v12M15 6v12M20 6v12"/></svg></span><span class="nav-label">Barcode/QR</span></button>
       <button type="button" id="updateIndexBtn" class="tool-btn"><span class="nav-icon" aria-hidden="true">🔄</span><span class="nav-label">Update Index</span></button>
     </nav>
   </div>
@@ -1649,7 +1651,7 @@ html.dark .spare-index-result .spare-index-location,html.dark .osv-result .sp-lo
       filterLabel: '📁',
       filterAll: 'All',
       importantInstructionsBtn: 'Instructions',
-      scanBtn: '📷 Scan Barcode/QR',
+      scanBtn: '📷 Barcode/QR',
       updateIndexBtn: 'Update Index',
       testDeconentBtn: '📁 Test Documents',
       tabRecent: '🕘 Recent Files',
@@ -1765,7 +1767,7 @@ html.dark .spare-index-result .spare-index-location,html.dark .osv-result .sp-lo
       filterLabel: '📁',
       filterAll: 'الكل',
       importantInstructionsBtn: 'Instructions',
-      scanBtn: '📷 مسح باركود/QR',
+      scanBtn: '📷 باركود/QR',
       updateIndexBtn: 'تحديث الفهرس',
       testDeconentBtn: '📁 مستندات الاختبار',
       tabRecent: '🕘 آخر الملفات',
